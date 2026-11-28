@@ -2,12 +2,19 @@
 
 ## Git workflow
 
-- When the user says "deploy", commit and push the requested changes.
+- When the user says "deploy", build, restart the live VPS service, verify it responds, and commit/push the requested changes.
 - After completing requested changes and passing the relevant checks, commit and push directly unless the user asks otherwise; no separate deploy request is needed.
 - The repository remotes are already configured with credentials suitable for normal Git operations.
 - Use simple Git commands for repository work: inspect with `git status` and `git diff`, then use `git add`, `git commit`, and `git push` as requested.
 - Do not require GitHub CLI authentication or introduce a branch/PR workflow unless the user explicitly asks for it.
 - Stage only the files belonging to the requested change; leave unrelated worktree changes untouched.
+
+## VPS hosting and deploy
+
+- Production runs on this VPS from `/root/projects/neuralcast-web` (`master` branch) under `neuralcast-web.service` (`/etc/systemd/system/neuralcast-web.service`), serving Next.js on `127.0.0.1:3000` with `NODE_OPTIONS=--max-old-space-size=256` and `MemoryMax=384M`.
+- Public HTTPS traffic for `https://neuralcast.fm` and `https://www.neuralcast.fm` is routed to `http://127.0.0.1:3000` through Cloudflare DNS and the `cloudflared` systemd service (`neuralcast-vps` tunnel).
+- Runtime secrets live in Git-ignored `.env.local` (`chmod 600`). Keep `HOST_ADMIN_BASE_URL=https://neuralcast.duckdns.org/admin-http` (public URL, not localhost) so generated podcast audio and RSS links work for external listeners, and `NEXTAUTH_URL=https://neuralcast.fm`.
+- To deploy changes on `master`: run `npm run typecheck && npm run build`, restart with `systemctl restart neuralcast-web`, verify `http://127.0.0.1:3000/` and `https://neuralcast.fm/` return `200`, and push to `origin/master`.
 
 ## Persistent live audio
 
