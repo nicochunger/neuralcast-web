@@ -1,42 +1,42 @@
 /* Sonic Atlas & Station Vault — Editorial Observatory Styles */
 
 .page {
-  --atlas-accent: #1f8a78;
-  --atlas-accent-bright: #34b8a1;
-  --atlas-accent-soft: rgba(31, 138, 120, 0.16);
-  --atlas-accent-border: rgba(31, 138, 120, 0.45);
-  --atlas-accent-glow: rgba(31, 138, 120, 0.28);
+  --atlas-accent: #2ba892;
+  --atlas-accent-bright: #49c9b2;
+  --atlas-accent-soft: rgba(43, 168, 146, 0.16);
+  --atlas-accent-border: rgba(43, 168, 146, 0.45);
+  --atlas-accent-glow: rgba(43, 168, 146, 0.28);
   --atlas-gold: #d7bb86;
   --atlas-gold-soft: rgba(215, 187, 134, 0.14);
-  --atlas-sky-top: #111822;
-  --atlas-sky-bottom: #0b0f15;
+  --atlas-sky-top: #11151c;
+  --atlas-sky-bottom: #0a0c10;
   --atlas-panel: var(--surface);
   --atlas-panel-raised: var(--surface-raised);
 
   width: 100%;
-  max-width: 1120px;
+  max-width: 1200px;
   margin: 0 auto;
   padding: 0 0 140px;
   color: var(--ink);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 24px;
+  gap: 20px;
 }
 
 .stationNeuralcast {
-  --atlas-accent: #1f8a78;
-  --atlas-accent-bright: #39bfa8;
-  --atlas-accent-soft: rgba(31, 138, 120, 0.16);
-  --atlas-accent-border: rgba(31, 138, 120, 0.5);
-  --atlas-accent-glow: rgba(31, 138, 120, 0.3);
+  --atlas-accent: #2ba892;
+  --atlas-accent-bright: #49c9b2;
+  --atlas-accent-soft: rgba(43, 168, 146, 0.16);
+  --atlas-accent-border: rgba(43, 168, 146, 0.48);
+  --atlas-accent-glow: rgba(43, 168, 146, 0.28);
 }
 
 .stationNeuralforge {
-  --atlas-accent: #b55748;
-  --atlas-accent-bright: #df7b6a;
-  --atlas-accent-soft: rgba(181, 87, 72, 0.17);
-  --atlas-accent-border: rgba(181, 87, 72, 0.54);
-  --atlas-accent-glow: rgba(181, 87, 72, 0.32);
+  --atlas-accent: #e0654e;
+  --atlas-accent-bright: #f08571;
+  --atlas-accent-soft: rgba(224, 101, 78, 0.17);
+  --atlas-accent-border: rgba(224, 101, 78, 0.5);
+  --atlas-accent-glow: rgba(224, 101, 78, 0.3);
 }
 
 /* ─── Hero & Station Switcher ────────────────────────────────────────── */
@@ -45,22 +45,20 @@
   position: relative;
   min-width: 0;
   overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  padding: clamp(20px, 3vw, 30px);
-  background:
-    radial-gradient(circle at 88% 8%, var(--atlas-accent-soft), transparent 44%),
-    radial-gradient(circle at 12% 100%, rgba(215, 187, 134, 0.06), transparent 42%),
-    var(--panel-bg);
-  box-shadow: var(--shadow-soft);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  padding: 4px 0 28px;
+  background: transparent;
+  box-shadow: none;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 22px;
+  gap: 24px;
 }
 
 .heroTop {
   display: flex;
-  align-items: flex-start;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 20px;
   flex-wrap: wrap;
@@ -73,38 +71,34 @@
 }
 
 .eyebrow {
-  margin: 0 0 8px;
-  color: var(--atlas-accent-bright);
-  font-size: 0.75rem;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  display: none;
 }
 
 .heroIntro h1 {
   margin: 0 0 10px;
-  font-size: clamp(1.5rem, 3.2vw, 2.55rem);
-  font-weight: 800;
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(2.1rem, 4.2vw, 3rem);
+  font-weight: 700;
   letter-spacing: -0.035em;
-  line-height: 1.1;
+  line-height: 1.02;
   color: var(--ink);
 }
 
 .heroIntro p {
   margin: 0;
   color: var(--muted);
-  font-size: 0.96rem;
-  line-height: 1.6;
+  font-size: 0.9375rem;
+  line-height: 1.55;
 }
 
 .stationSwitcher {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px;
-  border: 1px solid var(--line-strong);
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--line);
   border-radius: 14px;
-  background: var(--surface-soft);
+  background: var(--surface);
   flex-shrink: 0;
   max-width: 100%;
 }
@@ -113,22 +107,22 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  min-height: 46px;
-  padding: 7px 14px;
+  min-height: 44px;
+  padding: 6px 14px;
   border: 1px solid transparent;
   border-radius: 10px;
   background: transparent;
   color: var(--muted);
   text-decoration: none;
-  font-size: 0.92rem;
-  font-weight: 740;
+  font-size: 0.9rem;
+  font-weight: 600;
   cursor: pointer;
-  transition: background 160ms ease, color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+  transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1), color 160ms cubic-bezier(0.22, 1, 0.36, 1), border-color 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .stationTab:hover {
   color: var(--ink);
-  background: color-mix(in srgb, var(--surface) 75%, transparent);
+  background: rgba(243, 241, 235, 0.04);
 }
 
 .stationTab:focus-visible {
@@ -138,17 +132,15 @@
 
 .stationTabActive {
   color: var(--ink);
-  background: var(--surface);
-  border-color: var(--atlas-accent-border);
-  box-shadow:
-    0 6px 20px -4px var(--atlas-accent-glow),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  background: var(--surface-raised);
+  border-color: var(--line-strong);
+  box-shadow: none;
 }
 
 .stationTabThumb {
   width: 28px;
   height: 28px;
-  border-radius: 7px;
+  border-radius: 6px;
   object-fit: cover;
   border: 1px solid var(--line);
   flex-shrink: 0;
@@ -162,13 +154,13 @@
 }
 
 .stationDotNeuralcast {
-  background: #1f8a78;
-  box-shadow: 0 0 10px rgba(31, 138, 120, 0.7);
+  background: #2ba892;
+  box-shadow: 0 0 10px rgba(43, 168, 146, 0.65);
 }
 
 .stationDotNeuralforge {
-  background: #b55748;
-  box-shadow: 0 0 10px rgba(181, 87, 72, 0.7);
+  background: #e0654e;
+  box-shadow: 0 0 10px rgba(224, 101, 78, 0.65);
 }
 
 /* ─── Hero Stat Strip ────────────────────────────────────────────────── */
@@ -191,14 +183,8 @@
 }
 
 .statCard::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: linear-gradient(90deg, var(--atlas-accent), transparent 85%);
-  opacity: 0.7;
+  display: none;
+  content: none;
 }
 
 .statValue {
@@ -211,10 +197,10 @@
 }
 
 .statLabel {
-  font-size: 0.74rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--muted);
 }
 
@@ -325,8 +311,8 @@
 
 .constellationSection {
   min-width: 0;
-  border: 1px solid var(--line-strong);
-  border-radius: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl, 20px);
   background: var(--surface);
   box-shadow: var(--shadow);
   overflow: hidden;
@@ -351,8 +337,9 @@
 
 .sectionTitle {
   margin: 0;
-  font-size: 1.18rem;
-  font-weight: 780;
+  font-family: var(--font-display), sans-serif;
+  font-size: 1.2rem;
+  font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--ink);
 }
@@ -527,7 +514,7 @@
 }
 
 .nodeLabel {
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: var(--font-sans), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-size: 10.6px;
   font-weight: 680;
   fill: #e8eef6;
@@ -551,7 +538,7 @@
 }
 
 .nodeCountBadge {
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: var(--font-sans), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-size: 9.5px;
   font-weight: 750;
   fill: #ffffff;
@@ -796,12 +783,12 @@
 .roleBadge {
   display: inline-flex;
   align-items: center;
-  padding: 3px 8px;
+  padding: 3px 9px;
   border-radius: 999px;
-  font-size: 0.69rem;
-  font-weight: 760;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -829,10 +816,10 @@
 .timelineSection {
   min-width: 0;
   border: 1px solid var(--line);
-  border-radius: 18px;
-  background: var(--panel-bg);
+  border-radius: var(--radius-xl, 20px);
+  background: var(--surface);
   box-shadow: var(--shadow-soft);
-  padding: 18px 20px 20px;
+  padding: 20px 22px 22px;
   display: grid;
   gap: 16px;
 }
@@ -1005,12 +992,12 @@
 
 .inspectorPanel {
   border: 1px solid var(--atlas-accent-border);
-  border-radius: 18px;
-  background: var(--panel-bg);
+  border-radius: var(--radius-xl, 20px);
+  background: var(--surface);
   box-shadow: var(--shadow);
   display: grid;
   gap: 18px;
-  padding: 20px;
+  padding: 20px 22px;
   max-height: 780px;
   overflow-y: auto;
   scrollbar-width: thin;
@@ -1034,8 +1021,9 @@
 
 .inspectorTitleGroup h2 {
   margin: 0;
-  font-size: 1.32rem;
-  font-weight: 800;
+  font-family: var(--font-display), sans-serif;
+  font-size: 1.35rem;
+  font-weight: 700;
   letter-spacing: -0.025em;
   line-height: 1.2;
 }
@@ -1060,16 +1048,17 @@
 }
 
 .closeButton {
-  display: grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 34px;
   height: 34px;
+  padding: 0;
   border: 1px solid var(--line);
   border-radius: 9px;
   background: var(--surface-soft);
   color: var(--ink);
-  font-size: 1.15rem;
-  line-height: 1;
+  line-height: 0;
   cursor: pointer;
   flex-shrink: 0;
 }
@@ -1091,17 +1080,19 @@
 
 .inspectorBlockHeading {
   margin: 0;
-  font-size: 0.74rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--muted);
 }
 
 .manifestoText {
   margin: 0;
-  padding-left: 12px;
-  border-left: 2px solid var(--atlas-accent);
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md, 12px);
+  background: var(--surface-raised);
   color: var(--ink);
   font-size: 0.89rem;
   line-height: 1.65;
@@ -1227,11 +1218,11 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 0.73rem;
+  font-size: 0.78rem;
   color: var(--atlas-gold);
-  font-weight: 760;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .episodeLinkTitle {
@@ -1280,7 +1271,7 @@
   padding: 8px 12px;
   border: 1px solid var(--line-strong);
   border-radius: 10px;
-  background: var(--surface-soft);
+  background: var(--surface-raised);
   color: var(--ink);
   font-size: 0.88rem;
 }
@@ -1442,8 +1433,8 @@
 .vaultSection {
   min-width: 0;
   border: 1px solid var(--line);
-  border-radius: 18px;
-  background: var(--panel-bg);
+  border-radius: var(--radius-xl, 20px);
+  background: var(--surface);
   box-shadow: var(--shadow-soft);
   padding: clamp(18px, 2.5vw, 24px);
   display: grid;
@@ -1487,8 +1478,8 @@
   min-height: 44px;
   padding: 10px 40px 10px 40px;
   border: 1px solid var(--line-strong);
-  border-radius: 12px;
-  background: var(--surface-soft);
+  border-radius: var(--radius-md, 12px);
+  background: var(--surface-raised);
   color: var(--ink);
   font-size: 0.94rem;
 }
@@ -1510,13 +1501,15 @@
   transform: translateY(-50%);
   width: 28px;
   height: 28px;
+  padding: 0;
   border-radius: 7px;
   background: var(--surface-raised);
   color: var(--muted);
   cursor: pointer;
-  display: grid;
-  place-items: center;
-  font-size: 1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
 }
 
 .vaultClearButton:hover {
@@ -1690,10 +1683,10 @@
   padding: 10px 12px;
   background: var(--surface-soft);
   color: var(--muted);
-  font-size: 0.74rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
   border-bottom: 1px solid var(--line);
 }
 
@@ -1712,7 +1705,7 @@
 .dossierCard {
   min-width: 0;
   border: 1px solid var(--atlas-accent-border);
-  border-radius: 16px;
+  border-radius: var(--radius-lg, 16px);
   background:
     radial-gradient(circle at 95% 0%, var(--atlas-accent-soft), transparent 40%),
     var(--surface);
@@ -1733,8 +1726,9 @@
 
 .dossierHeader h3 {
   margin: 0 0 8px;
+  font-family: var(--font-display), sans-serif;
   font-size: clamp(1.35rem, 2.5vw, 1.85rem);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.03em;
 }
 
@@ -1789,11 +1783,11 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 0.72rem;
+  font-size: 0.78rem;
   color: var(--atlas-gold);
-  font-weight: 760;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-weight: 650;
+  text-transform: none;
+  letter-spacing: 0;
 }
 
 .storyMeta time {
@@ -1850,7 +1844,7 @@
   }
 
   .hero {
-    padding: 18px 16px;
+    padding: 4px 0 20px;
     gap: 16px;
   }
 
