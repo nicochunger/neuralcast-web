@@ -1,11 +1,14 @@
+import { getHostAdminFetchBaseUrl } from "@/lib/hostAdminUrl";
+import { cachedFetch } from "@/lib/serverCache";
 import type { HostCompanion, PlaybackObservation } from "@/types/hostCompanion";
 import type { HostAdminCapabilities, HostAdminJob, HostAdminOperationCapability, HostAdminScheduleOptions } from "@/types/hostAdmin";
 import type { SchedulePresentationTranslations, StationId, StationSchedulePresentation } from "@/types/radio";
 
 const NETWORK_TIMEOUT_MS = 15_000;
+const SCHEDULE_PRESENTATION_TTL_MS = 300_000;
 
 export function isHostAdminConfigured() {
-  return Boolean(process.env.HOST_ADMIN_BASE_URL?.trim() && process.env.HOST_ADMIN_TOKEN?.trim());
+  return Boolean(getHostAdminFetchBaseUrl() && process.env.HOST_ADMIN_TOKEN?.trim());
 }
 
 export async function getHostAdminCapabilities(): Promise<HostAdminCapabilities> {
@@ -102,30 +105,32 @@ export async function getHostAdminJobStatus(jobId: string): Promise<HostAdminJob
 }
 
 export async function getSchedulePresentation(station: StationId): Promise<StationSchedulePresentation> {
-  const payload = await requestHostAdminJson("GET", `/admin/stations/${encodeURIComponent(station)}/schedule-presentation`);
-  const rawBlocks = Array.isArray(payload.blocks) ? payload.blocks : [];
+  return cachedFetch(`schedule-presentation:${station}`, SCHEDULE_PRESENTATION_TTL_MS, async () => {
+    const payload = await requestHostAdminJson("GET", `/admin/stations/${encodeURIComponent(station)}/schedule-presentation`);
+    const rawBlocks = Array.isArray(payload.blocks) ? payload.blocks : [];
 
-  return {
-    station,
-    version: typeof payload.version === "number" ? payload.version : 1,
-    planHash: readString(payload.plan_hash) ?? "",
-    generatedAt: readString(payload.generated_at_utc) ?? "",
-    blocks: rawBlocks.flatMap((value) => {
-      if (!value || typeof value !== "object" || Array.isArray(value)) {
-        return [];
-      }
-      const block = value as Record<string, unknown>;
-      const playlistNames = readStringArray(block.playlist_names);
-      const translations = readPresentationTranslations(block.translations);
-      return playlistNames.length > 0 && Object.keys(translations).length > 0
-        ? [{ playlistNames, translations }]
-        : [];
-    })
-  };
+    return {
+      station,
+      version: typeof payload.version === "number" ? payload.version : 1,
+      planHash: readString(payload.plan_hash) ?? "",
+      generatedAt: readString(payload.generated_at_utc) ?? "",
+      blocks: rawBlocks.flatMap((value) => {
+        if (!value || typeof value !== "object" || Array.isArray(value)) {
+          return [];
+        }
+        const block = value as Record<string, unknown>;
+        const playlistNames = readStringArray(block.playlist_names);
+        const translations = readPresentationTranslations(block.translations);
+        return playlistNames.length > 0 && Object.keys(translations).length > 0
+          ? [{ playlistNames, translations }]
+          : [];
+      })
+    };
+  });
 }
 
 async function requestHostAdminJson(method: "GET" | "POST", path: string, body?: Record<string, unknown>) {
-  const baseUrl = process.env.HOST_ADMIN_BASE_URL?.trim();
+  const baseUrl = getHostAdminFetchBaseUrl();
   const token = process.env.HOST_ADMIN_TOKEN?.trim();
 
   if (!baseUrl || !token) {
@@ -339,7 +344,7 @@ export async function getHostCompanion(channel: string, observations: PlaybackOb
 }
 
 export async function getEpisodeArtwork(channel: string, mediaId: string, chapterId: string) {
-  const baseUrl = process.env.HOST_ADMIN_BASE_URL?.trim();
+  const baseUrl = getHostAdminFetchBaseUrl();
   const token = process.env.HOST_ADMIN_TOKEN?.trim();
   if (!baseUrl || !token) throw new Error("Host admin API is not configured.");
   const response = await fetch(`${baseUrl.replace(/\/+$/, "")}/admin/host-channels/${encodeURIComponent(channel)}/episodes/${encodeURIComponent(mediaId)}/art/${encodeURIComponent(chapterId)}`, {

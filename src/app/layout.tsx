@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Plus_Jakarta_Sans } from "next/font/google";
-import { Analytics } from "@vercel/analytics/next";
 import { LanguageProvider } from "@/lib/i18n";
 import { DEFAULT_LOCALE } from "@/lib/locale";
 import { PersistentMiniPlayerOverlay } from "@/components/PersistentMiniPlayerOverlay";
@@ -89,7 +88,6 @@ export default function RootLayout({
           </AudioPlayerProvider>
         </LanguageProvider>
         <ServiceWorkerRegistration />
-        <Analytics />
       </body>
     </html>
   );

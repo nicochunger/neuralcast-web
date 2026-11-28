@@ -1,5 +1,6 @@
 import type { PublishedEpisode } from "@/types/episode";
 import type { StationId } from "@/types/radio";
+import { getHostAdminFetchBaseUrl, getHostAdminPublicBaseUrl } from "@/lib/hostAdminUrl";
 import { isStationId } from "@/lib/stations";
 
 const identifier = /^[a-z0-9][a-z0-9_-]{0,79}$/;
@@ -22,9 +23,15 @@ export function formatEpisodeTitle(
 }
 
 export function episodeSourceBase(): string {
-  const base = process.env.HOST_ADMIN_BASE_URL?.trim();
+  const base = getHostAdminPublicBaseUrl();
   if (!base) throw new Error("Episode service is not configured");
-  return `${base.replace(/\/$/, "")}/`;
+  return `${base}/`;
+}
+
+function episodeFetchBase(): string {
+  const base = getHostAdminFetchBaseUrl();
+  if (!base) throw new Error("Episode service is not configured");
+  return `${base}/`;
 }
 
 export function podcastFeedUrl(station: StationId): string | undefined {
@@ -37,7 +44,7 @@ export function podcastFeedUrl(station: StationId): string | undefined {
 
 // Metadata is fetched by the Next server; audio and artwork travel directly from VPS to listener.
 async function request(path: string) {
-  const response = await fetch(new URL(`public/episodes${path}`, episodeSourceBase()), {
+  const response = await fetch(new URL(`public/episodes${path}`, episodeFetchBase()), {
     cache: "no-store", signal: AbortSignal.timeout(15000)
   });
   if (response.status === 404) return null;

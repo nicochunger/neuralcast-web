@@ -1,25 +1,32 @@
+import { cachedFetch } from "@/lib/serverCache";
 import { AZURACAST_BASE_URL, getDefaultHostChannel } from "@/lib/stations";
 import type { PlayedTrack, Station, StationHostChannel, StationNowPlaying } from "@/types/radio";
 
 type JsonObject = Record<string, unknown>;
 
+const NOW_PLAYING_TTL_MS = 5_000;
+const NOW_PLAYING_TIMEOUT_MS = 10_000;
+
 export async function fetchNowPlaying(
   station: Station,
   hostChannel: StationHostChannel = getDefaultHostChannel(station)
 ): Promise<StationNowPlaying> {
-  const response = await fetch(`${AZURACAST_BASE_URL}/api/nowplaying/${hostChannel.azuracastStationSlug}`, {
-    cache: "no-store",
-    headers: {
-      Accept: "application/json"
+  return cachedFetch(`nowplaying:${hostChannel.azuracastStationSlug}`, NOW_PLAYING_TTL_MS, async () => {
+    const response = await fetch(`${AZURACAST_BASE_URL}/api/nowplaying/${hostChannel.azuracastStationSlug}`, {
+      cache: "no-store",
+      headers: {
+        Accept: "application/json"
+      },
+      signal: AbortSignal.timeout(NOW_PLAYING_TIMEOUT_MS)
+    });
+
+    if (!response.ok) {
+      throw new Error(`Now-playing request failed with ${response.status}.`);
     }
+
+    const payload = (await response.json()) as unknown;
+    return normalizeNowPlaying(station, hostChannel, payload);
   });
-
-  if (!response.ok) {
-    throw new Error(`Now-playing request failed with ${response.status}.`);
-  }
-
-  const payload = (await response.json()) as unknown;
-  return normalizeNowPlaying(station, hostChannel, payload);
 }
 
 function normalizeNowPlaying(

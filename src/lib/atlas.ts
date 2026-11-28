@@ -1,8 +1,11 @@
 import { NextResponse } from "next/server";
+import { getHostAdminFetchBaseUrl } from "@/lib/hostAdminUrl";
+import { cachedFetch } from "@/lib/serverCache";
 import type { AtlasErrorCode, StationAtlasPayload } from "@/types/atlas";
 import type { StationId } from "@/types/radio";
 
 const NETWORK_TIMEOUT_MS = 15_000;
+const ATLAS_TTL_MS = 120_000;
 const PLAYLIST_SLUG_PATTERN = /^[a-z0-9][a-z0-9_-]{0,99}$/;
 
 export function isAtlasPlaylistSlug(value: string): boolean {
@@ -10,11 +13,11 @@ export function isAtlasPlaylistSlug(value: string): boolean {
 }
 
 export function atlasSourceBase(): string | null {
-  const base = process.env.HOST_ADMIN_BASE_URL?.trim();
+  const base = getHostAdminFetchBaseUrl();
   if (!base) {
     return null;
   }
-  return `${base.replace(/\/$/, "")}/`;
+  return `${base}/`;
 }
 
 function buildDegradedResponse(
@@ -146,31 +149,38 @@ export async function getStationAtlas(station: StationId): Promise<{
     return { data: null, errorCode: "unconfigured" };
   }
 
-  try {
-    const response = await fetch(new URL(`public/atlas/${station}`, base), {
-      headers: { Accept: "application/json" },
-      cache: "no-store",
-      signal: AbortSignal.timeout(NETWORK_TIMEOUT_MS)
-    });
+  return cachedFetch(
+    `atlas:${station}`,
+    ATLAS_TTL_MS,
+    async () => {
+      try {
+        const response = await fetch(new URL(`public/atlas/${station}`, base), {
+          headers: { Accept: "application/json" },
+          cache: "no-store",
+          signal: AbortSignal.timeout(NETWORK_TIMEOUT_MS)
+        });
 
-    if (!response.ok) {
-      return { data: null, errorCode: "unavailable" };
-    }
+        if (!response.ok) {
+          return { data: null, errorCode: "unavailable" as const };
+        }
 
-    const payload = (await response.json()) as Partial<StationAtlasPayload> | null;
-    if (
-      !payload ||
-      payload.station !== station ||
-      !Array.isArray(payload.playlists) ||
-      !Array.isArray(payload.bridges) ||
-      !Array.isArray(payload.decades) ||
-      !Array.isArray(payload.artists)
-    ) {
-      return { data: null, errorCode: "unavailable" };
-    }
+        const payload = (await response.json()) as Partial<StationAtlasPayload> | null;
+        if (
+          !payload ||
+          payload.station !== station ||
+          !Array.isArray(payload.playlists) ||
+          !Array.isArray(payload.bridges) ||
+          !Array.isArray(payload.decades) ||
+          !Array.isArray(payload.artists)
+        ) {
+          return { data: null, errorCode: "unavailable" as const };
+        }
 
-    return { data: payload as StationAtlasPayload, errorCode: null };
-  } catch {
-    return { data: null, errorCode: "unavailable" };
-  }
+        return { data: payload as StationAtlasPayload, errorCode: null };
+      } catch {
+        return { data: null, errorCode: "unavailable" as const };
+      }
+    },
+    (result) => result.data !== null
+  );
 }

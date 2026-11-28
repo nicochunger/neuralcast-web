@@ -5,6 +5,7 @@ import {
   startOfDayIsoOffset,
   zonedDateTimeToUtcMillis
 } from "@/lib/dateTime";
+import { cachedFetch } from "@/lib/serverCache";
 import { AZURACAST_BASE_URL } from "@/lib/stations";
 import type { ScheduleSegment, ScheduleSegmentKind, Station, StationScheduleDay, StationSchedulePresentation } from "@/types/radio";
 
@@ -16,6 +17,8 @@ interface RawScheduleEntry {
 
 // A daily schedule can contain more than 300 overlapping playlist entries.
 const SCHEDULE_API_ROWS = 1000;
+const SCHEDULE_TTL_MS = 300_000;
+const SCHEDULE_TIMEOUT_MS = 15_000;
 
 export async function fetchScheduleForDay(
   station: Station,
@@ -27,23 +30,26 @@ export async function fetchScheduleForDay(
     throw new Error("Schedule date must be YYYY-MM-DD.");
   }
 
-  const endpoint = `${AZURACAST_BASE_URL}/api/station/${station.id}/schedule?rows=${SCHEDULE_API_ROWS}&now=${encodeURIComponent(
-    startOfDayIsoOffset(date, station.timeZone)
-  )}`;
+  return cachedFetch(`schedule:${station.id}:${date}`, SCHEDULE_TTL_MS, async () => {
+    const endpoint = `${AZURACAST_BASE_URL}/api/station/${station.id}/schedule?rows=${SCHEDULE_API_ROWS}&now=${encodeURIComponent(
+      startOfDayIsoOffset(date, station.timeZone)
+    )}`;
 
-  const response = await fetch(endpoint, {
-    cache: "no-store",
-    headers: {
-      Accept: "application/json"
+    const response = await fetch(endpoint, {
+      cache: "no-store",
+      headers: {
+        Accept: "application/json"
+      },
+      signal: AbortSignal.timeout(SCHEDULE_TIMEOUT_MS)
+    });
+
+    if (!response.ok) {
+      throw new Error(`Schedule request failed with ${response.status}.`);
     }
+
+    const payload = (await response.json()) as unknown;
+    return buildScheduleDay(station, date, parseScheduleEntries(payload));
   });
-
-  if (!response.ok) {
-    throw new Error(`Schedule request failed with ${response.status}.`);
-  }
-
-  const payload = (await response.json()) as unknown;
-  return buildScheduleDay(station, date, parseScheduleEntries(payload));
 }
 
 export function buildScheduleDay(

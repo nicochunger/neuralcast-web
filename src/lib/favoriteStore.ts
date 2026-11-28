@@ -1,4 +1,5 @@
 import { normalizeFavorites } from "@/lib/favorites";
+import { getHostAdminFetchBaseUrl } from "@/lib/hostAdminUrl";
 import type { FavoriteTrack } from "@/types/radio";
 
 interface HostAdminConfig {
@@ -86,7 +87,7 @@ function getHostAdminFailureMessage(status: number): string {
 }
 
 function getHostAdminConfig(): HostAdminConfig | null {
-  const baseUrl = process.env.HOST_ADMIN_BASE_URL?.trim();
+  const baseUrl = getHostAdminFetchBaseUrl();
   const token = process.env.HOST_ADMIN_TOKEN?.trim();
 
   return baseUrl && token ? { baseUrl, token } : null;
