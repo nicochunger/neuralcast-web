@@ -182,6 +182,22 @@ export function AdminEpisodes() {
           : 0
     : 0;
   const commentarySegments = episode?.segments.filter((s) => s.kind === "commentary") ?? [];
+  const themeClass = station === "neuralforge" ? styles.themeForge : styles.themeCast;
+  const stationOptions = [
+    { id: "neuralforge", name: "NeuralForge", artwork: "/images/neuralforge-art.webp" },
+    { id: "neuralcast", name: "NeuralCast", artwork: "/images/neuralcast-art.webp" },
+  ] as const;
+
+  function switchStation(nextStation: string) {
+    if (nextStation === station || busy || unsaved) return;
+    audio.current?.pause();
+    setStation(nextStation);
+    setSelected("");
+    setView(null);
+    setLocalJob(null);
+    revisionRef.current = "";
+    setError(null);
+  }
 
   async function request(path: string, method = "GET", body?: unknown) {
     const r = await fetch(`${base}/${path}`, {
@@ -760,32 +776,31 @@ export function AdminEpisodes() {
   }
 
   return (
-    <section className={styles.workspace} aria-label="Episode creation and review">
+    <section className={`${styles.workspace} ${themeClass}`} aria-label="Episode creation and review">
       <header className={styles.header}>
         <div className={styles.headerIntro}>
-          <h2>Episodes</h2>
+          <h1>Episodes</h1>
           <p className={styles.muted}>Develop a story, shape the manuscript, and listen before publishing.</p>
         </div>
         <div className={styles.headerControls}>
-          <label className={styles.stationField}>
-            <span>Station</span>
-            <select
-              value={station}
-              disabled={busy || unsaved}
-              onChange={(e) => {
-                audio.current?.pause();
-                setStation(e.target.value);
-                setSelected("");
-                setView(null);
-                setLocalJob(null);
-                revisionRef.current = "";
-                setError(null);
-              }}
-            >
-              <option value="neuralforge">NeuralForge</option>
-              <option value="neuralcast">NeuralCast</option>
-            </select>
-          </label>
+          <div className={styles.stationSelector} role="radiogroup" aria-label="Station">
+            {stationOptions.map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                role="radio"
+                aria-checked={station === option.id}
+                disabled={busy || unsaved}
+                className={`${styles.stationOption} ${
+                  option.id === "neuralforge" ? styles.stationForge : styles.stationCast
+                } ${station === option.id ? styles.stationOptionActive : ""}`}
+                onClick={() => switchStation(option.id)}
+              >
+                <img src={option.artwork} alt="" width={30} height={30} />
+                <strong>{option.name}</strong>
+              </button>
+            ))}
+          </div>
         </div>
       </header>
 
