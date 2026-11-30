@@ -1,5 +1,7 @@
 # Agent instructions
 
+- **Communication style:** Summarize changes at a product/behavior level—what changed, why it happened in plain terms, any trade-offs or caveats, and what was verified or deployed. Skip low-level implementation details (CSS class names, internal helper/function names, exact line-by-line mechanics) unless the user asks for them or a specific config/code detail is directly relevant to a decision or problem being discussed.
+
 ## Git workflow
 
 - When the user says "deploy", build, restart the live VPS service, verify it responds, and commit/push the requested changes.
