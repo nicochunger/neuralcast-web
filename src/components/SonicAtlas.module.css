@@ -1127,6 +1127,7 @@
 }
 
 .miniDecadeTrack {
+  display: block;
   height: 8px;
   border-radius: 999px;
   background: var(--surface-soft);
@@ -1134,9 +1135,11 @@
 }
 
 .miniDecadeFill {
+  display: block;
   height: 100%;
   border-radius: 999px;
-  background: var(--atlas-accent-bright);
+  background: rgba(255, 255, 255, 0.88);
+  transition: width 220ms ease;
 }
 
 .miniDecadeCount {
