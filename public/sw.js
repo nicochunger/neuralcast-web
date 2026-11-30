@@ -1,4 +1,4 @@
-const CACHE_NAME = "neuralcast-static-v5";
+const CACHE_NAME = "neuralcast-static-v6";
 const STATIC_ASSETS = [
   "/manifest.webmanifest",
   "/neuralcast-logo-160.webp",

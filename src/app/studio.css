@@ -61,19 +61,20 @@
   justify-self: start;
   display: inline-flex;
   align-items: center;
-  gap: 11px;
+  gap: 10px;
   color: var(--ink);
   text-decoration: none;
 }
 
 .brandIcon {
-  width: 38px;
-  height: 38px;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  background: #f3f1eb;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
-  object-fit: cover;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  object-fit: contain;
+  display: block;
 }
 
 .brandWordmark {
@@ -1689,8 +1690,8 @@
   }
 
   .brandIcon {
-    width: 32px;
-    height: 32px;
+    width: 36px;
+    height: 36px;
   }
 
   .listeningIntroduction {

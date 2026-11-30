@@ -63,7 +63,7 @@ export function SiteHeader({
       <header className="appHeader">
         <div className="appHeaderBar">
           <Link className="brandLockup" href="/" aria-label={englishOnly ? "Back to radio" : t("nav.backToRadio")}>
-            <img src="/neuralcast-logo-160.webp" alt="" className="brandIcon" width="40" height="40" />
+            <img src="/neuralcast-logo-160.webp" alt="" className="brandIcon" width="44" height="44" />
             <span className="brandWordmark">NeuralCast</span>
           </Link>
 

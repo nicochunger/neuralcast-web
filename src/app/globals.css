@@ -355,11 +355,11 @@ img {
   width: 44px;
   height: 44px;
   aspect-ratio: 1;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface);
-  box-shadow: var(--icon-shadow);
-  object-fit: cover;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  object-fit: contain;
 }
 
 .appHeader h1 {
