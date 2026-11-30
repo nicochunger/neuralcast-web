@@ -6,6 +6,12 @@ const vm = require("node:vm");
 const ts = require("typescript");
 const root = path.resolve(__dirname, "..");
 const filename = path.join(root, "src/app/api/admin/discovery/[station]/[...action]/route.ts");
+const trustedOriginFile = path.join(root, "src/lib/trustedOrigin.ts");
+const trustedOriginSource = ts.transpileModule(fs.readFileSync(trustedOriginFile, "utf8"), {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }
+}).outputText;
+const trustedOriginExports = {};
+vm.runInNewContext(trustedOriginSource, { exports: trustedOriginExports, URL, process }, { filename: trustedOriginFile });
 const source = ts.transpileModule(fs.readFileSync(filename, "utf8"), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }
 }).outputText;
@@ -19,6 +25,7 @@ vm.runInNewContext(source, {
     if (name === "next/server") return { NextResponse: { json: (value, init) => Response.json(value, init) } };
     if (name === "@/lib/auth") return { getAuthSession: async () => session };
     if (name === "@/lib/discovery") return { discoveryRequest: async (route, init) => { calls.push({ route, init }); return backend(); } };
+    if (name === "@/lib/trustedOrigin") return trustedOriginExports;
     throw new Error(`Unexpected import: ${name}`);
   },
   Response, Request, Headers, URL, AbortSignal
@@ -35,6 +42,17 @@ const request = (method = "GET", headers = {}, body) => new Request("https://rad
   assert.equal(calls.length, 0);
   const noOrigin = await exportsObject.POST(request("POST"), context("neuralforge", ["generate"]));
   assert.equal(noOrigin.status, 403);
+  const proxiedReq = new Request("http://127.0.0.1:3000/api/admin/discovery/neuralforge/generate", {
+    method: "POST",
+    headers: { Host: "neuralcast.fm", "X-Forwarded-Proto": "https", Origin: "https://neuralcast.fm" }
+  });
+  assert.equal((await exportsObject.POST(proxiedReq, context("neuralforge", ["generate"]))).status, 200);
+  const crossOriginReq = new Request("http://127.0.0.1:3000/api/admin/discovery/neuralforge/generate", {
+    method: "POST",
+    headers: { Host: "neuralcast.fm", "X-Forwarded-Proto": "https", Origin: "https://evil.example" }
+  });
+  assert.equal((await exportsObject.POST(crossOriginReq, context("neuralforge", ["generate"]))).status, 403);
+  calls = [];
   const body = JSON.stringify({ batch_id: "batch-a", revision: 2, feedback: { "song-1": { accepted: false, reasoning: "Wrong performance, not a genre dislike." } } });
   const saved = await exportsObject.PUT(request("PUT", { Origin: "https://radio.example", "Content-Type": "application/json" }, body), context("neuralforge", ["feedback"]));
   assert.equal(saved.status, 200);

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAuthSession } from "@/lib/auth";
 import { getHostAdminFetchBaseUrl } from "@/lib/hostAdminUrl";
+import { isTrustedOrigin } from "@/lib/trustedOrigin";
 
 export const dynamic = "force-dynamic";
 
@@ -9,16 +10,6 @@ interface RouteContext {
 }
 
 const ALLOWED_STATIONS = new Set(["neuralcast", "neuralforge"]);
-
-function isTrustedOrigin(request: Request): boolean {
-  const origin = request.headers.get("origin");
-  if (!origin) return false;
-  try {
-    return new URL(origin).origin === new URL(request.url).origin;
-  } catch {
-    return false;
-  }
-}
 
 function buildUpstreamPath(station: string, action: string[], method: string): string | null {
   if (!ALLOWED_STATIONS.has(station)) return null;

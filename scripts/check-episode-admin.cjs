@@ -1,9 +1,13 @@
 // Exercise the real admin proxy with isolated authentication and upstream responses.
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),ts=require('typescript');
 const file=path.join(__dirname,'../src/app/api/admin/episodes/[station]/[...action]/route.ts');
+const trustedOriginFile=path.join(__dirname,'../src/lib/trustedOrigin.ts');
+const trustedOriginSource=ts.transpileModule(fs.readFileSync(trustedOriginFile,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+const trustedOriginExports={};
+vm.runInNewContext(trustedOriginSource,{exports:trustedOriginExports,URL,process},{filename:trustedOriginFile});
 const source=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
 let session=null,calls=[],upstream=async()=>Response.json({episode:null});const out={};
-vm.runInNewContext(source,{exports:out,require(name){if(name==='next/server')return{NextResponse:{json:(value,init)=>Response.json(value,init)}};if(name==='@/lib/auth')return{getAuthSession:async()=>session};if(name==='@/lib/episodeAdmin')return{episodeAdminRequest:async(route,init)=>{calls.push({route,init});return upstream();}};throw Error(name);},Response,Request,Headers,URL,AbortSignal,Buffer},{filename:file});
+vm.runInNewContext(source,{exports:out,require(name){if(name==='next/server')return{NextResponse:{json:(value,init)=>Response.json(value,init)}};if(name==='@/lib/auth')return{getAuthSession:async()=>session};if(name==='@/lib/episodeAdmin')return{episodeAdminRequest:async(route,init)=>{calls.push({route,init});return upstream();}};if(name==='@/lib/trustedOrigin')return trustedOriginExports;throw Error(name);},Response,Request,Headers,URL,AbortSignal,Buffer},{filename:file});
 const ctx=(action=['state'],station='neuralforge')=>({params:Promise.resolve({station,action})});
 const req=(method='GET',body,headers={},suffix='')=>new Request('https://radio.test/api/admin/episodes/neuralforge/state'+suffix,{method,body,headers});
 (async()=>{
@@ -12,6 +16,8 @@ const req=(method='GET',body,headers={},suffix='')=>new Request('https://radio.t
  assert.equal((await out.GET(req(),ctx(['state'],'unknown'))).status,404);
  assert.equal((await out.GET(req(),ctx(['arbitrary','path']))).status,404);
  assert.equal((await out.POST(req('POST','{}'),ctx(['actions']))).status,403);
+ assert.equal((await out.POST(new Request('http://127.0.0.1:3000/api/admin/episodes/neuralforge/actions',{method:'POST',body:'{}',headers:{Host:'neuralcast.fm','X-Forwarded-Proto':'https',Origin:'https://neuralcast.fm'}}),ctx(['actions']))).status,200);
+ assert.equal((await out.POST(new Request('http://127.0.0.1:3000/api/admin/episodes/neuralforge/actions',{method:'POST',body:'{}',headers:{Host:'neuralcast.fm','X-Forwarded-Proto':'https',Origin:'https://evil.example'}}),ctx(['actions']))).status,403);
  assert.equal((await out.GET(req('GET',undefined,{},'?episode_id=../escape'),ctx())).status,400);
  const body=JSON.stringify({revision:'a'.repeat(64),overall:'Keep the aside.',sections:{opening:'Give the listener more context.'},research:false});
  const saved=await out.PUT(req('PUT',body,{Origin:'https://radio.test'}),ctx(['story','feedback']));

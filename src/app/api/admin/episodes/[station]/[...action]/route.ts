@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAuthSession } from "@/lib/auth";
 import { episodeAdminRequest } from "@/lib/episodeAdmin";
+import { isTrustedOrigin } from "@/lib/trustedOrigin";
 
 type Context = { params: Promise<{ station: string; action: string[] }> };
 const identifier = /^[a-z0-9][a-z0-9_-]{0,79}$/;
@@ -20,7 +21,7 @@ async function proxy(request: Request, context: Context) {
     (feedback && request.method === "PUT") || (history && request.method === "GET") ||
     (audio && ["GET", "HEAD"].includes(request.method)) || cover;
   if (!allowed&&!cover) return NextResponse.json({ error: "Unknown operation." }, { status: 404 });
-  if (["POST", "PUT"].includes(request.method) && request.headers.get("origin") !== new URL(request.url).origin)
+  if (["POST", "PUT"].includes(request.method) && !isTrustedOrigin(request))
     return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
   try {
     if (Number(request.headers.get("content-length") || 0) > 256000) return NextResponse.json({ error: "Feedback is too large." }, { status: 413 });

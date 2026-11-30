@@ -1,22 +1,11 @@
 import { NextResponse } from "next/server";
 import { getAuthSession } from "@/lib/auth";
 import { getHostAdminFetchBaseUrl } from "@/lib/hostAdminUrl";
+import { isTrustedOrigin } from "@/lib/trustedOrigin";
 
 export const dynamic = "force-dynamic";
 
 const SAFE_CHANNEL = /^[a-z0-9_-]{1,64}$/i;
-
-function isTrustedOrigin(request: Request): boolean {
-  const origin = request.headers.get("origin");
-  if (!origin) return false;
-  try {
-    const originUrl = new URL(origin);
-    const requestUrl = new URL(request.url);
-    return originUrl.origin === requestUrl.origin;
-  } catch {
-    return false;
-  }
-}
 
 export async function GET() {
   const session = await getAuthSession();

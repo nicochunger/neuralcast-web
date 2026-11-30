@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAuthSession } from "@/lib/auth";
 import { discoveryRequest } from "@/lib/discovery";
+import { isTrustedOrigin } from "@/lib/trustedOrigin";
 
 type Context = { params: Promise<{ station: string; action: string[] }> };
 async function proxy(request: Request, context: Context) {
@@ -16,7 +17,7 @@ async function proxy(request: Request, context: Context) {
     (action.join("/") === "process" && request.method === "POST") ||
     (media && ["GET", "HEAD"].includes(request.method));
   if (!allowed) return NextResponse.json({ error: "Unknown operation." }, { status: 404 });
-  if (["POST", "PUT"].includes(request.method) && request.headers.get("origin") !== new URL(request.url).origin) {
+  if (["POST", "PUT"].includes(request.method) && !isTrustedOrigin(request)) {
     return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
   }
   if (Number(request.headers.get("content-length") || 0) > 64000) return NextResponse.json({ error: "Feedback is too large." }, { status: 413 });
