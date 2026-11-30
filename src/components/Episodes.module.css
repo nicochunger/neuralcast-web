@@ -301,10 +301,6 @@
   color: var(--muted);
   font-size: 0.96875rem;
   line-height: 1.6;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
 
 .featuredTrackPreview {
@@ -395,10 +391,6 @@
   color: var(--muted);
   font-size: 0.9rem;
   line-height: 1.55;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
 
 .archiveCta {
