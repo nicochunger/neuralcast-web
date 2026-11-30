@@ -24,3 +24,8 @@
 - Independent preview players, such as the admin test stream, must never reuse, pause, or replace the persistent live-radio element.
 - The service worker must not cache or intercept Next.js RSC payloads or other route data. Stale route payloads can force a document reload and terminate playback; only the explicit static asset allowlist may use cache-first behavior.
 - Run `npm run check:audio-persistence` after changing the root layout, navigation, or audio code. The production build runs this check automatically.
+
+## UI styling
+
+- Never add colored accent bars, stripes, or thick edge indicators along the left or top edge of cards, nav items, list rows, banners, or notices (whether via `border-left`, `border-top`, `border-inline-start`, `border-block-start`, one-sided `box-shadow: inset`, or `::before`/`::after` edge strips).
+- Indicate active, selected, info, warning, or error states with uniform `1px` all-around borders, subtle tinted surfaces, badges, or text/icon color instead.
