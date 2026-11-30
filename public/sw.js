@@ -1,7 +1,7 @@
-const CACHE_NAME = "neuralcast-static-v6";
+const CACHE_NAME = "neuralcast-static-v7";
 const STATIC_ASSETS = [
   "/manifest.webmanifest",
-  "/neuralcast-logo-160.webp",
+  "/neuralcast-logo-v2.webp",
   "/icons/neuralcast-icon-192.png",
   "/icons/neuralcast-icon-512.png",
   "/icons/neuralcast-apple-touch-icon.png"
