@@ -70,6 +70,7 @@ function formatDuration(seconds: number | null): string {
 
 export function AdminHostPolicy({ selectedChannelId }: { selectedChannelId: string | null }) {
   const [data, setData] = useState<PolicyResponse | null>(null);
+  const [previewProfileId, setPreviewProfileId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -114,7 +115,20 @@ export function AdminHostPolicy({ selectedChannelId }: { selectedChannelId: stri
     data?.channels[0] ??
     null;
 
-  async function selectProfile(profileId: string) {
+  const activeChannelKey = activeChannel?.channel ?? null;
+  useEffect(() => {
+    setPreviewProfileId(null);
+    setNotice(null);
+  }, [activeChannelKey]);
+
+  const selectedProfileId = previewProfileId ?? activeChannel?.host_profile ?? null;
+  const previewProfile = data?.profiles.find((p) => p.id === selectedProfileId) ?? null;
+  const isPreviewing = Boolean(
+    activeChannel && previewProfile && previewProfile.id !== activeChannel.host_profile
+  );
+  const displayedCadence = previewProfile?.cadence ?? activeChannel?.cadence ?? null;
+
+  async function applyProfile(profileId: string) {
     if (!activeChannel || saving || activeChannel.host_profile === profileId) return;
     setSaving(true);
     setError(null);
@@ -138,6 +152,7 @@ export function AdminHostPolicy({ selectedChannelId }: { selectedChannelId: stri
             }
           : current
       );
+      setPreviewProfileId(null);
       setNotice(`Switched ${updated.channel} to "${updated.host_profile}". Applies automatically on the next 1-minute cycle.`);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to update host profile.");
@@ -173,31 +188,74 @@ export function AdminHostPolicy({ selectedChannelId }: { selectedChannelId: stri
           <>
             <div className="adminSubsection">
               <div className="adminSectionHeading">
-                <h5>Active profile</h5>
-                <p>
-                  Wait {activeChannel.cadence.wait_range_songs[0]}–{activeChannel.cadence.wait_range_songs[1]} songs ·{" "}
-                  {activeChannel.cadence.speak_deadline_minutes} min max silence ·{" "}
-                  {activeChannel.cadence.cooldown_multiplier}× cooldowns
-                </p>
+                <h5>
+                  {isPreviewing && previewProfile
+                    ? `Previewing ${humanize(previewProfile.id)}`
+                    : "Active profile"}
+                </h5>
+                {displayedCadence ? (
+                  <p>
+                    Wait {displayedCadence.wait_range_songs[0]}–{displayedCadence.wait_range_songs[1]} songs ·{" "}
+                    {displayedCadence.speak_deadline_minutes} min max silence ·{" "}
+                    {displayedCadence.cooldown_multiplier}× cooldowns
+                  </p>
+                ) : null}
               </div>
               <div className="adminSegmented" role="radiogroup" aria-label="Host profile">
                 {data.profiles.map((profile) => {
-                  const isActive = activeChannel.host_profile === profile.id;
+                  const isSelected = selectedProfileId === profile.id;
+                  const isLive = activeChannel.host_profile === profile.id;
                   return (
                     <button
                       key={profile.id}
                       type="button"
                       role="radio"
-                      aria-checked={isActive}
+                      aria-checked={isSelected}
                       disabled={saving}
-                      className={`adminSegmentedItem ${isActive ? "isActive" : ""}`}
-                      onClick={() => void selectProfile(profile.id)}
+                      title={isLive ? "Currently active" : undefined}
+                      className={`adminSegmentedItem ${isSelected ? "isActive" : ""}`}
+                      onClick={() => {
+                        setPreviewProfileId(
+                          profile.id === activeChannel.host_profile ? null : profile.id
+                        );
+                        setError(null);
+                        setNotice(null);
+                      }}
                     >
                       {humanize(profile.id)}
+                      {isLive && isPreviewing ? (
+                        <span className="adminSegmentedLiveDot" aria-hidden="true" />
+                      ) : null}
                     </button>
                   );
                 })}
               </div>
+              {isPreviewing && previewProfile ? (
+                <div className="adminProfilePreviewBar" role="region" aria-label="Confirm profile switch">
+                  <p>
+                    Previewing &ldquo;{humanize(previewProfile.id)}&rdquo;. Live profile is still &ldquo;
+                    {humanize(activeChannel.host_profile)}&rdquo;.
+                  </p>
+                  <div className="adminProfilePreviewActions">
+                    <button
+                      type="button"
+                      className="adminGhostButton"
+                      disabled={saving}
+                      onClick={() => setPreviewProfileId(null)}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      className="adminPrimaryButton adminProfileSwitchButton"
+                      disabled={saving}
+                      onClick={() => void applyProfile(previewProfile.id)}
+                    >
+                      {saving ? "Switching…" : `Switch to ${humanize(previewProfile.id)}`}
+                    </button>
+                  </div>
+                </div>
+              ) : null}
             </div>
 
             <div className="adminCadenceStats">
@@ -230,16 +288,25 @@ export function AdminHostPolicy({ selectedChannelId }: { selectedChannelId: stri
             <div className="adminSubsection">
               <div className="adminSectionHeading">
                 <h5>Archetype cooldowns</h5>
-                <p>Current automatic eligibility under the selected profile.</p>
+                <p>
+                  {isPreviewing && previewProfile
+                    ? `Previewing automatic eligibility under "${humanize(previewProfile.id)}".`
+                    : "Current automatic eligibility under the active profile."}
+                </p>
               </div>
               <div className="adminCooldownGrid">
                 {automaticArchetypes.map((item) => {
-                  const statusText = !item.enabled
+                  const isEnabled =
+                    isPreviewing && previewProfile
+                      ? previewProfile.enabled_automatic_archetypes.includes(item.archetype) &&
+                        !previewProfile.disabled_archetypes.includes(item.archetype)
+                      : item.enabled;
+                  const statusText = !isEnabled
                     ? "Disabled"
                     : item.remaining_seconds > 0
                       ? `${formatDuration(item.remaining_seconds)} left`
                       : "Ready";
-                  const state = !item.enabled ? "disabled" : item.remaining_seconds > 0 ? "cooling" : "ready";
+                  const state = !isEnabled ? "disabled" : item.remaining_seconds > 0 ? "cooling" : "ready";
                   return (
                     <div key={item.archetype} className="adminCooldownItem" data-state={state}>
                       <div>

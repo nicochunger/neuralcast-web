@@ -1582,6 +1582,46 @@
 }
 
 /* ── Host Cadence & Profile Policy Panel ────────────────────────────────── */
+.adminSegmentedLiveDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--station-accent, #56c9a8);
+  flex-shrink: 0;
+}
+
+.adminProfilePreviewBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--station-accent, var(--focus)), var(--line-strong) 55%);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--station-accent, var(--focus)) 8%, var(--surface-raised));
+}
+
+.adminProfilePreviewBar p {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--ink);
+}
+
+.adminProfilePreviewActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.adminProfileSwitchButton {
+  width: auto;
+  min-height: 38px;
+  padding: 0 18px;
+  font-size: 0.875rem;
+}
+
 .adminCadenceStats {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1681,5 +1721,14 @@
   .adminCadenceStats,
   .adminCooldownGrid {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .adminProfilePreviewBar {
+    align-items: stretch;
+  }
+
+  .adminProfilePreviewActions {
+    width: 100%;
+    justify-content: flex-end;
   }
 }
