@@ -23,7 +23,7 @@ export function HostCompanionModal({ station, card, currentTime, onDismiss }: {
           <div><span className="requestModalKicker">{station.name}</span><h2 id="host-recap-title">{t("companion.button")}</h2></div>
           <button className="requestModalClose" type="button" onClick={onDismiss} aria-label={t("companion.close")} data-modal-autofocus><CloseIcon /></button>
         </div>
-        <HostCompanionCard card={card} currentTime={currentTime} fallbackArtwork={station.artworkImage} />
+        <HostCompanionCard stationId={station.id} card={card} currentTime={currentTime} fallbackArtwork={station.artworkImage} />
       </section>
     </div>
   );

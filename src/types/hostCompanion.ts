@@ -8,6 +8,7 @@ export interface HostCompanion {
   expected_end: number;
   expires_at: number;
   transcript: string;
+  audio_available?: boolean;
   episode?: { media_id: string; duration: number; chapters: EpisodeChapter[] };
   content: {
     title: string;

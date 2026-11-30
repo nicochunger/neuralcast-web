@@ -7,6 +7,10 @@ import { AdminTestStreamPlayer } from "@/components/AdminTestStreamPlayer";
 import { AdminEpisodes } from "@/components/AdminEpisodes";
 import { AdminDiscovery } from "@/components/AdminDiscovery";
 import { AdminListeners } from "@/components/AdminListeners";
+import { AdminHealthStrip } from "@/components/AdminHealthStrip";
+import { AdminHostPolicy } from "@/components/AdminHostPolicy";
+import { AdminLibrary } from "@/components/AdminLibrary";
+import { useJobStream } from "@/hooks/useJobStream";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { HostAdminCapabilities, HostAdminJob } from "@/types/hostAdmin";
 import {
@@ -26,8 +30,6 @@ interface AdminConsoleProps {
 type AdminText = typeof t;
 
 type AdminOperation = typeof HOST_ADMIN_OPERATION_FORCE_ARCHETYPE | typeof HOST_ADMIN_OPERATION_SCHEDULE_GENERATOR;
-
-const POLL_INTERVAL_MS = 4000;
 
 const emptyCapabilities: HostAdminCapabilities = {
   stations: [],
@@ -108,6 +110,18 @@ const NAV_ITEMS: ReadonlyArray<{
     )
   },
   {
+    id: "library",
+    href: "/admin/library",
+    label: "Library",
+    description: "Playlists & sync",
+    icon: (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 6h16M4 12h16M4 18h10" />
+        <circle cx="18.5" cy="17.5" r="2.5" />
+      </svg>
+    )
+  },
+  {
     id: "episodes",
     href: "/admin/episodes",
     label: "Episodes",
@@ -143,8 +157,6 @@ const MASTHEAD_COPY: Record<string, { title: string; lead: string }> = {
 export function AdminConsole({ isHostAdminConfigured, email }: AdminConsoleProps) {
   const pathname = usePathname();
   const section = pathname.split("/")[2] || "host";
-  const [pollError, setPollError] = useState<string | null>(null);
-  const [lastUpdated, setLastUpdated] = useState<string | null>(null);
   const [pollRevision, setPollRevision] = useState(0);
   const [capabilities, setCapabilities] = useState<HostAdminCapabilities>(emptyCapabilities);
   const [capabilitiesStatusMessage, setCapabilitiesStatusMessage] = useState<string | null>(null);
@@ -212,59 +224,16 @@ export function AdminConsole({ isHostAdminConfigured, email }: AdminConsoleProps
     normalizedScheduleSeedMode === HOST_ADMIN_SCHEDULE_SEED_MODE_CUSTOM &&
     scheduleGeneratorSeedSalt.trim().length === 0;
 
-  useEffect(() => {
-    if (!isPollingJob || !activeJob?.jobId) return;
-    const jobId = activeJob.jobId;
-    let stopped = false;
-    let timer: ReturnType<typeof setTimeout>;
-    let controller: AbortController | undefined;
-    let busy = false;
-    let failures = 0;
-    async function poll() {
-      if (stopped || busy) return;
-      clearTimeout(timer);
-      busy = true;
-      controller = new AbortController();
-      const timeout = setTimeout(() => controller?.abort(), 20000);
-      let terminal = false;
-      try {
-        const response = await fetch(`/api/admin/host/jobs/${encodeURIComponent(jobId)}`, { cache: "no-store", signal: controller.signal });
-        const payload = await response.json();
-        if (!response.ok) throw new Error(payload.error || "Unable to refresh job.");
-        if (stopped) return;
-        const job = payload as HostAdminJob;
-        terminal = isTerminalJobStatus(job.status);
-        failures = 0;
-        setActiveJob(job);
-        setPollError(null);
-        setLastUpdated(new Date().toLocaleTimeString("en-GB"));
-        if (terminal) {
-          setIsPollingJob(false);
-          setMessage(buildJobStatusMessage(job, t));
-        }
-      } catch (error) {
-        if (!stopped) {
-          failures++;
-          setPollError(`${error instanceof Error ? error.message : "Connection interrupted"} Retrying automatically…`);
-        }
-      } finally {
-        clearTimeout(timeout);
-        busy = false;
-        if (!stopped && !terminal) timer = setTimeout(poll, Math.min(POLL_INTERVAL_MS * 2 ** failures, 30000));
-      }
+  const { transport: streamTransport, error: pollError, lastUpdated } = useJobStream({
+    jobId: activeJob?.jobId,
+    active: isPollingJob,
+    revision: pollRevision,
+    onUpdate: (job) => setActiveJob(job),
+    onTerminal: (job) => {
+      setIsPollingJob(false);
+      setMessage(buildJobStatusMessage(job, t));
     }
-    const resume = () => { if (document.visibilityState === "visible") void poll(); };
-    void poll();
-    window.addEventListener("online", resume);
-    document.addEventListener("visibilitychange", resume);
-    return () => {
-      stopped = true;
-      clearTimeout(timer);
-      controller?.abort();
-      window.removeEventListener("online", resume);
-      document.removeEventListener("visibilitychange", resume);
-    };
-  }, [activeJob?.jobId, isPollingJob, pollRevision]);
+  });
 
   useEffect(() => {
     if (!isHostAdminConfigured) return;
@@ -552,6 +521,7 @@ export function AdminConsole({ isHostAdminConfigured, email }: AdminConsoleProps
       </nav>
 
       <div className={`adminMain ${activeStationTheme}`}>
+        {isHostAdminConfigured ? <AdminHealthStrip /> : null}
         {masthead ? (
           <header className="adminMasthead">
             <div>
@@ -565,6 +535,8 @@ export function AdminConsole({ isHostAdminConfigured, email }: AdminConsoleProps
           <AdminEpisodes />
         ) : section === "discovery" && isHostAdminConfigured ? (
           <AdminDiscovery />
+        ) : section === "library" && isHostAdminConfigured ? (
+          <AdminLibrary />
         ) : section === "listeners" ? (
           <AdminListeners />
         ) : section === "preview" ? (
@@ -944,6 +916,8 @@ export function AdminConsole({ isHostAdminConfigured, email }: AdminConsoleProps
                 </section>
               ) : null}
 
+              {section === "host" ? <AdminHostPolicy selectedChannelId={forceArchetypeStationId} /> : null}
+
               {message ? (
                 <AdminStatusNotice tone={isAdminErrorMessage(message) ? "error" : "success"}>
                   {message}
@@ -955,7 +929,7 @@ export function AdminConsole({ isHostAdminConfigured, email }: AdminConsoleProps
               <div className="adminActivityHeading">
                 <span className={`adminLiveDot ${isPollingJob ? "isLive" : ""}`} />
                 <h3>Job activity</h3>
-                <span>{isPollingJob ? "Following live" : "Ready"}</span>
+                <span>{isPollingJob ? (streamTransport === "sse" ? "Live stream" : "Following") : "Ready"}</span>
               </div>
               {activeJob ? (
                 <>

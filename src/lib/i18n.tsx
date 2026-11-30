@@ -73,6 +73,9 @@ export type TranslationKey =
   | "companion.source"
   | "companion.readTranscript"
   | "companion.hideTranscript"
+  | "companion.replayAudio"
+  | "companion.pauseAudio"
+  | "companion.audioError"
   | "host.auto"
   | "host.followAppLanguage"
   | "host.spanishArgentinian"
@@ -372,6 +375,9 @@ const englishMessages: Record<TranslationKey, string> = {
     "companion.sources": "Sources",
     "companion.readTranscript": "Read full transcript",
     "companion.hideTranscript": "Hide transcript",
+    "companion.replayAudio": "Replay host voice",
+    "companion.pauseAudio": "Pause voice clip",
+    "companion.audioError": "Could not play host voice clip.",
     "host.auto": "Station default",
     "host.followAppLanguage": "Follow app language",
     "host.spanishArgentinian": "Spanish · Argentina",
@@ -686,6 +692,9 @@ const messages: Record<Locale, Record<TranslationKey, string>> = {
     "companion.sources": "Fuentes",
     "companion.readTranscript": "Leer transcripción completa",
     "companion.hideTranscript": "Ocultar transcripción",
+    "companion.replayAudio": "Volver a escuchar al host",
+    "companion.pauseAudio": "Pausar audio del host",
+    "companion.audioError": "No se pudo reproducir el audio del host.",
     "host.auto": "Predeterminado de la emisora",
     "host.followAppLanguage": "Seguir el idioma de la app",
     "host.spanishArgentinian": "Español · Argentina",
@@ -998,6 +1007,9 @@ const messages: Record<Locale, Record<TranslationKey, string>> = {
     "companion.sources": "Sources",
     "companion.readTranscript": "Lire la transcription complète",
     "companion.hideTranscript": "Masquer la transcription",
+    "companion.replayAudio": "Réécouter l’animateur",
+    "companion.pauseAudio": "Mettre en pause",
+    "companion.audioError": "Impossible de lire l’extrait vocal.",
     "host.auto": "Par défaut de la station",
     "host.followAppLanguage": "Suivre la langue de l’application",
     "host.spanishArgentinian": "Espagnol · Argentine",

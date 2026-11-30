@@ -1445,3 +1445,243 @@
     align-items: stretch;
   }
 }
+
+/* ── Control Room Health & Alerting Strip ───────────────────────────────── */
+.adminHealthStrip {
+  margin-bottom: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.adminHealthBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+  padding: 11px 16px;
+}
+
+.adminHealthSummary {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.adminHealthDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #56c9a8;
+  flex-shrink: 0;
+}
+
+.adminHealthDot[data-tone="warning"] {
+  background: #e6b86a;
+}
+
+.adminHealthDot[data-tone="error"] {
+  background: #f08674;
+}
+
+.adminHealthTitle {
+  font-size: 0.875rem;
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.adminHealthMetrics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  font-size: 0.8125rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.adminHealthMetrics strong {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.adminHealthToggle {
+  padding: 5px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-raised);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  transition: color 160ms cubic-bezier(0.22, 1, 0.36, 1), border-color 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.adminHealthToggle:hover {
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+
+.adminHealthDetails {
+  display: grid;
+  gap: 14px;
+  padding: 14px 16px 16px;
+  border-top: 1px solid var(--line);
+  background: var(--surface-raised);
+}
+
+.adminHealthGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.adminHealthBlock {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+
+.adminHealthBlock h4 {
+  margin: 0;
+  font-family: var(--font-display), sans-serif;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.adminHealthList {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.adminHealthList li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--muted);
+}
+
+.adminHealthList strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.adminHealthList strong[data-healthy="true"] {
+  color: #56c9a8;
+}
+
+.adminHealthList strong[data-healthy="false"] {
+  color: #f08674;
+}
+
+/* ── Host Cadence & Profile Policy Panel ────────────────────────────────── */
+.adminCadenceStats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.adminCadenceStat {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  font-variant-numeric: tabular-nums;
+}
+
+.adminCadenceStat span {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.adminCadenceStat strong {
+  font-family: var(--font-display), sans-serif;
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  color: color-mix(in srgb, var(--station-accent, var(--focus)), #ffffff 22%);
+}
+
+.adminCadenceStat small {
+  font-size: 0.8125rem;
+  color: var(--dim);
+}
+
+.adminCooldownGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.adminCooldownItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 13px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  font-variant-numeric: tabular-nums;
+}
+
+.adminCooldownItem strong {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.adminCooldownItem small {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--dim);
+}
+
+.adminCooldownState {
+  font-size: 0.8125rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.adminCooldownItem[data-state="ready"] .adminCooldownState {
+  color: #56c9a8;
+}
+
+.adminCooldownItem[data-state="cooling"] .adminCooldownState {
+  color: #e6b86a;
+}
+
+.adminCooldownItem[data-state="disabled"] {
+  opacity: 0.55;
+}
+
+.adminCooldownItem[data-state="disabled"] .adminCooldownState {
+  color: var(--dim);
+}
+
+@media (max-width: 860px) {
+  .adminHealthGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .adminCadenceStats,
+  .adminCooldownGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
