@@ -79,7 +79,7 @@
 
 .brandWordmark {
   font-family: var(--font-display), sans-serif;
-  font-size: 1.45rem;
+  font-size: 1.75rem;
   font-weight: 700;
   letter-spacing: -0.035em;
   line-height: 1;
@@ -1686,7 +1686,7 @@
   }
 
   .brandWordmark {
-    font-size: 1.25rem;
+    font-size: 1.45rem;
   }
 
   .brandIcon {
