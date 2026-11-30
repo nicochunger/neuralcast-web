@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import type { CSSProperties } from "react";
-import { SiteHeader } from "@/components/SiteHeader";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { CloseIcon } from "@/components/CloseIcon";
 import { PodcastRssActions } from "@/components/PodcastRssActions";
+import { SiteHeader } from "@/components/SiteHeader";
+import { matchEpisode, tokenizeSearchQuery } from "@/lib/episodeSearch";
 import { formatEpisodeNumber } from "@/lib/episodes";
 import { useI18n } from "@/lib/i18n";
 import { STATIONS } from "@/lib/stations";
@@ -12,22 +14,88 @@ import type { PublishedEpisode } from "@/types/episode";
 import type { StationId } from "@/types/radio";
 import styles from "./Episodes.module.css";
 
-export function EpisodesPage({ episodes, stationId, rssUrl, unavailable = false }: {
+export function EpisodesPage({
+  episodes,
+  stationId,
+  rssUrl,
+  initialQuery = "",
+  unavailable = false,
+}: {
   episodes: PublishedEpisode[];
   stationId: StationId;
   rssUrl?: string;
+  initialQuery?: string;
   unavailable?: boolean;
 }) {
   const { t, locale } = useI18n();
+  const [query, setQuery] = useState(initialQuery);
   const station = STATIONS.find((item) => item.id === stationId)!;
+  const otherStation = STATIONS.find((item) => item.id !== stationId);
   const stationThemeClass = stationId === "neuralforge" ? styles.themeForge : styles.themeCast;
+
+  useEffect(() => {
+    setQuery(initialQuery);
+  }, [initialQuery, stationId]);
+
+  const languageNames = useMemo(() => {
+    try {
+      return new Intl.DisplayNames([locale], { type: "language" });
+    } catch {
+      return null;
+    }
+  }, [locale]);
+
+  const getLanguageName = (language: string): string | undefined => {
+    const code = language.split("-")[0];
+    if (!code || !languageNames) return undefined;
+    try {
+      return languageNames.of(code);
+    } catch {
+      return undefined;
+    }
+  };
+
   // Number each series chronologically, then list newest first. Adding a new
   // episode leaves the existing episodes' numbers unchanged.
-  const chronological = episodes.filter((episode) => episode.station === stationId)
-    .sort((a, b) => a.published_at.localeCompare(b.published_at) || a.id.localeCompare(b.id));
-  const numbered = chronological
-    .map((episode, index) => ({ episode, number: episode.episode_number ?? index + 1 }))
-    .reverse();
+  const numbered = useMemo(() => {
+    const chronological = episodes
+      .filter((episode) => episode.station === stationId)
+      .sort((a, b) => a.published_at.localeCompare(b.published_at) || a.id.localeCompare(b.id));
+    return chronological
+      .map((episode, index) => ({ episode, number: episode.episode_number ?? index + 1 }))
+      .reverse();
+  }, [episodes, stationId]);
+
+  const tokens = useMemo(() => tokenizeSearchQuery(query), [query]);
+  const isSearching = tokens.length > 0;
+
+  const filtered = useMemo(() => {
+    return numbered.flatMap(({ episode, number }) => {
+      const languageName = getLanguageName(episode.language);
+      const { matched, matchedTracks } = matchEpisode(episode, number, tokens, languageName);
+      if (!matched) return [];
+      return [{ episode, number, languageName, matchedTracks }];
+    });
+  }, [numbered, tokens, languageNames]);
+
+  const otherStationMatches = useMemo(() => {
+    if (!isSearching || !otherStation) return 0;
+    const otherChronological = episodes
+      .filter((episode) => episode.station === otherStation.id)
+      .sort((a, b) => a.published_at.localeCompare(b.published_at) || a.id.localeCompare(b.id));
+    let count = 0;
+    for (let index = 0; index < otherChronological.length; index += 1) {
+      const episode = otherChronological[index];
+      const number = episode.episode_number ?? index + 1;
+      const languageName = getLanguageName(episode.language);
+      if (matchEpisode(episode, number, tokens, languageName).matched) {
+        count += 1;
+      }
+    }
+    return count;
+  }, [episodes, isSearching, otherStation, tokens, languageNames]);
+
+  const trimmedQuery = query.trim();
 
   return (
     <div className="appShell">
@@ -61,13 +129,77 @@ export function EpisodesPage({ episodes, stationId, rssUrl, unavailable = false 
           <div className={styles.seriesTitleRow}>
             <h2>{station.name}</h2>
             <span className={styles.seriesCount}>
-              {numbered.length} {t("episodes.title").toLocaleLowerCase(locale)}
+              {isSearching
+                ? t("podcasts.searchResultsCount", {
+                    count: String(filtered.length),
+                    total: String(numbered.length),
+                  })
+                : `${numbered.length} ${t("episodes.title").toLocaleLowerCase(locale)}`}
             </span>
           </div>
           <div className={styles.seriesMeta}>
             <PodcastRssActions rssUrl={rssUrl} stationName={station.name} />
           </div>
         </div>
+
+        {!unavailable && numbered.length > 0 ? (
+          <div className={styles.searchBar}>
+            <div className={styles.searchWrap}>
+              <svg
+                className={styles.searchIcon}
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+              <input
+                type="search"
+                className={styles.searchInput}
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape" && query.length > 0) {
+                    event.preventDefault();
+                    setQuery("");
+                  }
+                }}
+                aria-label={t("podcasts.searchLabel")}
+                placeholder={t("podcasts.searchPlaceholder")}
+                autoComplete="off"
+                spellCheck={false}
+              />
+              {query.length > 0 ? (
+                <button
+                  type="button"
+                  className={styles.searchClearButton}
+                  onClick={() => setQuery("")}
+                  aria-label={t("podcasts.clearSearch")}
+                >
+                  <CloseIcon size={14} />
+                </button>
+              ) : null}
+            </div>
+            {isSearching && filtered.length > 0 && otherStation && otherStationMatches > 0 ? (
+              <Link
+                className={styles.crossStationHint}
+                href={`/episodes?station=${otherStation.id}&q=${encodeURIComponent(trimmedQuery)}`}
+              >
+                {t("podcasts.otherStationMatches", {
+                  count: String(otherStationMatches),
+                  station: otherStation.name,
+                })}{" "}
+                →
+              </Link>
+            ) : null}
+          </div>
+        ) : null}
 
         {unavailable ? (
           <p className={styles.unavailableMessage} role="alert">{t("episodes.unavailable")}</p>
@@ -76,20 +208,43 @@ export function EpisodesPage({ episodes, stationId, rssUrl, unavailable = false 
             <p>{t("episodes.empty")}</p>
             <Link href="/">{t("episodes.live")} →</Link>
           </div>
+        ) : isSearching && filtered.length === 0 ? (
+          <div className={styles.empty}>
+            <p>{t("podcasts.noSearchResults", { station: station.name, query: trimmedQuery })}</p>
+            <div className={styles.emptyActions}>
+              <button
+                type="button"
+                className={styles.clearSearchButton}
+                onClick={() => setQuery("")}
+              >
+                {t("podcasts.clearSearch")}
+              </button>
+              {otherStation && otherStationMatches > 0 ? (
+                <Link
+                  className={styles.crossStationHint}
+                  href={`/episodes?station=${otherStation.id}&q=${encodeURIComponent(trimmedQuery)}`}
+                >
+                  {t("podcasts.otherStationMatches", {
+                    count: String(otherStationMatches),
+                    station: otherStation.name,
+                  })}{" "}
+                  →
+                </Link>
+              ) : null}
+            </div>
+          </div>
         ) : (
           <ol className={styles.episodeGrid} aria-label={`${station.name} · ${t("episodes.title")}`}>
-            {numbered.map(({ episode, number }, index) => {
-              const isFeatured = index === 0;
+            {filtered.map(({ episode, number, languageName, matchedTracks }, index) => {
+              const isFeatured = !isSearching && index === 0;
               const dateText = new Date(episode.published_at).toLocaleDateString(locale, {
                 timeZone: "UTC",
                 day: "numeric",
                 month: "short",
-                year: "numeric"
+                year: "numeric",
               });
-              const languageName = new Intl.DisplayNames([locale], { type: "language" }).of(
-                episode.language.split("-")[0]
-              );
               const musicChapters = (episode.chapters ?? []).filter((chapter) => chapter.kind === "music");
+              const previewTracks = isSearching ? matchedTracks : isFeatured ? musicChapters : [];
 
               return (
                 <li
@@ -135,9 +290,9 @@ export function EpisodesPage({ episodes, stationId, rssUrl, unavailable = false 
                       <p className={isFeatured ? styles.featuredDescription : styles.archiveDescription}>
                         {episode.description}
                       </p>
-                      {isFeatured && musicChapters.length > 0 ? (
-                        <p className={styles.featuredTrackPreview}>
-                          {musicChapters
+                      {previewTracks.length > 0 ? (
+                        <p className={isFeatured ? styles.featuredTrackPreview : styles.matchedTrackPreview}>
+                          {previewTracks
                             .slice(0, 4)
                             .map((chapter) => (chapter.artist ? `${chapter.artist} - ${chapter.title}` : chapter.title))
                             .join(" · ")}

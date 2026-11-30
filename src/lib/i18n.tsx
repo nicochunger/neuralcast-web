@@ -21,6 +21,12 @@ export type TranslationKey =
   | "podcasts.copyRss"
   | "podcasts.rssCopied"
   | "podcasts.copyRssAria"
+  | "podcasts.searchLabel"
+  | "podcasts.searchPlaceholder"
+  | "podcasts.clearSearch"
+  | "podcasts.searchResultsCount"
+  | "podcasts.noSearchResults"
+  | "podcasts.otherStationMatches"
   | "episodes.currentChapter"
   | "episodes.liveInvite"
   | "episodes.retry"
@@ -325,6 +331,12 @@ const englishMessages: Record<TranslationKey, string> = {
     "podcasts.copyRss": "Copy RSS",
     "podcasts.rssCopied": "RSS copied",
     "podcasts.copyRssAria": "Copy {station} RSS feed URL",
+    "podcasts.searchLabel": "Search episodes",
+    "podcasts.searchPlaceholder": "Search by band, artist, genre, topic, or song…",
+    "podcasts.clearSearch": "Clear search",
+    "podcasts.searchResultsCount": "{count} of {total} episodes",
+    "podcasts.noSearchResults": "No {station} episodes matched “{query}”.",
+    "podcasts.otherStationMatches": "Also found {count} in {station}",
     "episodes.currentChapter": "Current chapter",
     "episodes.liveInvite": "Keep exploring with our live radio and its AI host.",
     "episodes.retry": "Try again",
@@ -642,6 +654,12 @@ const messages: Record<Locale, Record<TranslationKey, string>> = {
     "podcasts.copyRss": "Copiar RSS",
     "podcasts.rssCopied": "RSS copiado",
     "podcasts.copyRssAria": "Copiar URL del feed RSS de {station}",
+    "podcasts.searchLabel": "Buscar episodios",
+    "podcasts.searchPlaceholder": "Buscá por banda, artista, género, tema o canción…",
+    "podcasts.clearSearch": "Limpiar búsqueda",
+    "podcasts.searchResultsCount": "{count} de {total} episodios",
+    "podcasts.noSearchResults": "Ningún episodio de {station} coincide con «{query}».",
+    "podcasts.otherStationMatches": "También hay {count} en {station}",
     "episodes.currentChapter": "Capítulo actual",
     "episodes.liveInvite": "Seguí explorando con nuestra radio en vivo y su host de IA.",
     "episodes.retry": "Volver a intentar",
@@ -957,6 +975,12 @@ const messages: Record<Locale, Record<TranslationKey, string>> = {
     "podcasts.copyRss": "Copier le RSS",
     "podcasts.rssCopied": "RSS copié",
     "podcasts.copyRssAria": "Copier l’URL du flux RSS de {station}",
+    "podcasts.searchLabel": "Rechercher des épisodes",
+    "podcasts.searchPlaceholder": "Rechercher par groupe, artiste, genre, thème ou titre…",
+    "podcasts.clearSearch": "Effacer la recherche",
+    "podcasts.searchResultsCount": "{count} sur {total} épisodes",
+    "podcasts.noSearchResults": "Aucun épisode de {station} ne correspond à « {query} ».",
+    "podcasts.otherStationMatches": "{count} résultat(s) aussi sur {station}",
     "episodes.currentChapter": "Chapitre actuel",
     "episodes.liveInvite": "Poursuivez la découverte avec notre radio en direct et son animateur IA.",
     "episodes.retry": "Réessayer",
