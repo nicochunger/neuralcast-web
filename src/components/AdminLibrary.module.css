@@ -304,7 +304,6 @@
 .playlistItemActive {
   background: var(--surface-raised);
   border-color: color-mix(in srgb, var(--station-accent), var(--line-strong) 45%);
-  box-shadow: inset 3px 0 0 var(--station-accent);
 }
 
 .trackPanel {

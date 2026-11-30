@@ -1628,7 +1628,7 @@ img {
   justify-content: space-between;
   gap: 12px;
   margin: 16px 0 0;
-  border-left: 4px solid var(--red);
+  border: 1px solid color-mix(in srgb, var(--red), transparent 55%);
   border-radius: 8px;
   padding: 10px 12px;
   color: var(--ink);
@@ -1808,7 +1808,7 @@ img {
 
 .favoritesSyncNotice {
   margin: 0 10px 12px 0;
-  border-left: 4px solid var(--red);
+  border: 1px solid color-mix(in srgb, var(--red), transparent 55%);
   border-radius: 8px;
   padding: 9px 11px;
   color: var(--ink);
@@ -2156,7 +2156,7 @@ img {
 
 .requestInlineError {
   margin: 0 10px 10px 0;
-  border-left: 4px solid var(--red);
+  border: 1px solid color-mix(in srgb, var(--red), transparent 55%);
   border-radius: 8px;
   padding: 10px 12px;
   color: var(--ink);
@@ -2243,8 +2243,8 @@ img {
 
 .authError {
   margin: 0;
-  border-left: 4px solid var(--red);
-  border-radius: 8px;
+  border: 1px solid rgba(224, 101, 78, 0.45);
+  border-radius: 10px;
   padding: 10px 12px;
   background: var(--error-bg);
   color: var(--ink);
@@ -2625,23 +2625,23 @@ img {
 
 .adminStatusNotice {
   margin: 0;
-  border-left: 4px solid var(--line-strong);
+  border: 1px solid var(--line-strong);
   border-radius: 8px;
   padding: 10px 12px;
 }
 
 .adminStatusNoticeSuccess {
-  border-left-color: var(--lime);
+  border-color: color-mix(in srgb, var(--lime), transparent 55%);
   background: color-mix(in srgb, var(--lime), white 88%);
 }
 
 .adminStatusNoticeError {
-  border-left-color: var(--red);
+  border-color: color-mix(in srgb, var(--red), transparent 55%);
   background: var(--error-bg);
 }
 
 .adminMessageSuccess {
-  border-left-color: var(--lime);
+  border-color: color-mix(in srgb, var(--lime), transparent 55%);
   background: color-mix(in srgb, var(--lime), white 88%);
 }
 
@@ -4329,5 +4329,5 @@ img {
 :is(.adminStateBadge, .adminStateNotice)[data-tone="error"] { --admin-state-color: #ffb8ad; }
 .adminStateBadge { display: inline-flex; align-items: center; gap: .5rem; width: fit-content; border-radius: 2rem; padding: .3rem .7rem; font-weight: 600; }
 .adminStateBadge::before { content: ""; flex: 0 0 .4rem; height: .4rem; border-radius: 50%; background: currentColor; }
-.adminStateNotice { margin: 0; padding: .75rem 1rem; border-inline-start: 3px solid var(--admin-state-color); border-radius: .5rem; overflow-wrap: anywhere; }
+.adminStateNotice { margin: 0; padding: .75rem 1rem; border-radius: .75rem; overflow-wrap: anywhere; }
 

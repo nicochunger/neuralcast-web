@@ -445,7 +445,6 @@
 .workspace .selected {
   border-color: var(--episode-accent-border);
   background: color-mix(in srgb, var(--episode-accent), var(--surface-raised) 88%);
-  box-shadow: inset 3px 0 0 var(--episode-accent);
 }
 
 .episodeTitle {
@@ -609,7 +608,6 @@
   padding: 12px 16px;
   border-radius: var(--radius-md);
   border: 1px solid rgba(73, 201, 178, 0.36);
-  border-inline-start: 3px solid #49c9b2;
   background: rgba(73, 201, 178, 0.08);
   color: var(--ink);
   font-size: 0.9rem;
@@ -773,8 +771,7 @@
   min-width: 0;
   padding: 14px 16px;
   border-radius: var(--radius-md);
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--episode-accent);
+  border: 1px solid var(--episode-accent-border);
   background: var(--episode-accent-soft);
   line-height: 1.5;
 }
@@ -867,7 +864,6 @@
   padding: 14px 16px;
   border-radius: var(--radius-md);
   border: 1px solid var(--episode-accent-border);
-  border-left: 3px solid var(--episode-accent);
   background: var(--episode-accent-soft);
   line-height: 1.55;
 }
@@ -879,7 +875,6 @@
 
 .error {
   border-color: rgba(224, 101, 78, 0.44);
-  border-left-color: #e0654e;
   background: rgba(224, 101, 78, 0.12);
   color: #f6b5a9;
 }
@@ -1020,8 +1015,10 @@
 }
 
 .previous {
-  border-left: 3px solid var(--line-strong);
-  padding-left: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
   color: var(--muted);
 }
 
@@ -1214,8 +1211,7 @@
 /* ── Smoked-Glass Activity Strip & Progress Card ────────────────────────── */
 .activityCard,
 .activityStrip {
-  border: 1px solid var(--line-strong);
-  border-left: 3px solid var(--episode-accent);
+  border: 1px solid var(--episode-accent-border);
   border-radius: var(--radius-lg);
   background: rgba(20, 22, 26, 0.94);
   backdrop-filter: blur(18px) saturate(1.15);
@@ -1315,7 +1311,7 @@
 }
 
 .activityFailed {
-  border-left-color: #e0654e;
+  border-color: rgba(224, 101, 78, 0.48);
 }
 
 .activityStrip {
