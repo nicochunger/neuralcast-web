@@ -68,6 +68,15 @@ function formatDuration(seconds: number | null): string {
   return rem ? `${hours}h ${rem}m` : `${hours}h`;
 }
 
+function formatCooldown(seconds: number): string {
+  if (seconds <= 0) return "None";
+  const mins = Math.round(seconds / 60);
+  if (mins < 60) return `${mins}m`;
+  const hours = Math.floor(mins / 60);
+  const rem = mins % 60;
+  return rem ? `${hours}h ${rem}m` : `${hours}h`;
+}
+
 export function AdminHostPolicy({ selectedChannelId }: { selectedChannelId: string | null }) {
   const [data, setData] = useState<PolicyResponse | null>(null);
   const [previewProfileId, setPreviewProfileId] = useState<string | null>(null);
@@ -294,29 +303,51 @@ export function AdminHostPolicy({ selectedChannelId }: { selectedChannelId: stri
                     : "Current automatic eligibility under the active profile."}
                 </p>
               </div>
-              <div className="adminCooldownGrid">
-                {automaticArchetypes.map((item) => {
-                  const isEnabled =
-                    isPreviewing && previewProfile
-                      ? previewProfile.enabled_automatic_archetypes.includes(item.archetype) &&
-                        !previewProfile.disabled_archetypes.includes(item.archetype)
-                      : item.enabled;
-                  const statusText = !isEnabled
-                    ? "Disabled"
-                    : item.remaining_seconds > 0
-                      ? `${formatDuration(item.remaining_seconds)} left`
-                      : "Ready";
-                  const state = !isEnabled ? "disabled" : item.remaining_seconds > 0 ? "cooling" : "ready";
-                  return (
-                    <div key={item.archetype} className="adminCooldownItem" data-state={state}>
-                      <div>
-                        <strong>{humanize(item.archetype)}</strong>
-                        <small>{Math.round(item.weight * 100)}% weight</small>
-                      </div>
-                      <span className="adminCooldownState">{statusText}</span>
-                    </div>
-                  );
-                })}
+              <div className="adminArchetypeTableWrap">
+                <table className="adminArchetypeTable">
+                  <thead>
+                    <tr>
+                      <th scope="col">Archetype</th>
+                      <th scope="col">Weight</th>
+                      <th scope="col">Cooldown</th>
+                      <th scope="col">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {automaticArchetypes.map((item) => {
+                      const isEnabled =
+                        isPreviewing && previewProfile
+                          ? previewProfile.enabled_automatic_archetypes.includes(item.archetype) &&
+                            !previewProfile.disabled_archetypes.includes(item.archetype)
+                          : item.enabled;
+                      const effectiveCooldownSeconds =
+                        isPreviewing && previewProfile && activeChannel.cadence.cooldown_multiplier > 0
+                          ? Math.round(
+                              (item.cooldown_seconds / activeChannel.cadence.cooldown_multiplier) *
+                                previewProfile.cadence.cooldown_multiplier
+                            )
+                          : item.cooldown_seconds;
+                      const statusText = !isEnabled
+                        ? "Disabled"
+                        : item.remaining_seconds > 0
+                          ? `${formatDuration(item.remaining_seconds)} left`
+                          : "Ready";
+                      const state = !isEnabled ? "disabled" : item.remaining_seconds > 0 ? "cooling" : "ready";
+                      return (
+                        <tr key={item.archetype} data-state={state}>
+                          <td>
+                            <strong>{humanize(item.archetype)}</strong>
+                          </td>
+                          <td className="adminArchetypeMetric">{Math.round(item.weight * 100)}%</td>
+                          <td className="adminArchetypeMetric">{formatCooldown(effectiveCooldownSeconds)}</td>
+                          <td>
+                            <span className="adminCooldownState">{statusText}</span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
             </div>
           </>
