@@ -244,7 +244,22 @@ export function EpisodesPage({
                 year: "numeric",
               });
               const musicChapters = (episode.chapters ?? []).filter((chapter) => chapter.kind === "music");
-              const previewTracks = isSearching ? matchedTracks : isFeatured ? musicChapters : [];
+              const featuredArtists = isFeatured
+                ? Array.from(
+                    new Map(
+                      musicChapters
+                        .map((chapter) => chapter.artist?.trim())
+                        .filter((artist): artist is string => Boolean(artist))
+                        .map((artist) => [artist.toLocaleLowerCase(), artist])
+                    ).values()
+                  )
+                : [];
+              const previewText = isSearching
+                ? matchedTracks
+                    .slice(0, 4)
+                    .map((chapter) => (chapter.artist ? `${chapter.artist} - ${chapter.title}` : chapter.title))
+                    .join(" · ")
+                : featuredArtists.join(" · ");
 
               return (
                 <li
@@ -290,12 +305,9 @@ export function EpisodesPage({
                       <p className={isFeatured ? styles.featuredDescription : styles.archiveDescription}>
                         {episode.description}
                       </p>
-                      {previewTracks.length > 0 ? (
+                      {previewText ? (
                         <p className={isFeatured ? styles.featuredTrackPreview : styles.matchedTrackPreview}>
-                          {previewTracks
-                            .slice(0, 4)
-                            .map((chapter) => (chapter.artist ? `${chapter.artist} - ${chapter.title}` : chapter.title))
-                            .join(" · ")}
+                          {previewText}
                         </p>
                       ) : null}
                       <span className={isFeatured ? styles.featuredCta : styles.archiveCta} aria-hidden="true">
