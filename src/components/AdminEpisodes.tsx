@@ -34,6 +34,7 @@ type Episode = {
   archived?: boolean;
   production_notes?: string[];
   listening_notes?: { segment_id: string; note: string }[];
+  episode_description?: string;
   applied_feedback?: Feedback;
   voice_directions?: string;
   proposal: {
@@ -85,6 +86,7 @@ type View = {
   job: Job | null;
 };
 
+const MAX_DESCRIPTION_CHARS = 600;
 const emptyFeedback: Feedback = { overall: "", sections: {}, research: false };
 const time = (s: number) => `${Math.floor(s / 60)}:${Math.floor(s % 60).toString().padStart(2, "0")}`;
 const label = (s: string) =>
@@ -258,12 +260,19 @@ export function AdminEpisodes() {
         if (!dirtyRef.current && revisionRef.current !== key) {
           setFeedback(data.episode?.feedback ?? emptyFeedback);
           setDelivery(data.episode?.voice_directions ?? "");
+          const editorialDesc = data.episode?.episode_description?.trim() ?? "";
+          const premiseDesc = data.episode?.proposal.premise?.trim() ?? "";
+          const defaultDesc = editorialDesc || premiseDesc.slice(0, MAX_DESCRIPTION_CHARS);
           if (draftKey.current !== `${station}:${data.episode?.id ?? "new"}`) {
             const k = `${station}:${data.episode?.id ?? "new"}`;
             draftKey.current = k;
             try {
               const d = JSON.parse(localStorage.getItem(`episode-draft:${k}`) || "null");
-              setDescription(d?.description ?? data.episode?.proposal.premise ?? "");
+              const savedDesc = typeof d?.description === "string" ? d.description.trim() : "";
+              const useEditorial =
+                Boolean(editorialDesc) &&
+                (!savedDesc || savedDesc === premiseDesc || savedDesc === premiseDesc.slice(0, MAX_DESCRIPTION_CHARS));
+              setDescription(useEditorial ? editorialDesc : savedDesc || defaultDesc);
               setBriefFeedback(d?.briefFeedback ?? "");
               if (d?.feedback) {
                 setFeedback(d.feedback);
@@ -274,8 +283,16 @@ export function AdminEpisodes() {
                 dirtyRef.current = pending;
               }
             } catch {
-              setDescription(data.episode?.proposal.premise ?? "");
+              setDescription(defaultDesc);
             }
+          } else if (editorialDesc) {
+            setDescription((prev) => {
+              const trimmed = prev.trim();
+              if (!trimmed || trimmed === premiseDesc || trimmed === premiseDesc.slice(0, MAX_DESCRIPTION_CHARS)) {
+                return editorialDesc;
+              }
+              return prev;
+            });
           }
           revisionRef.current = key;
         }
@@ -414,6 +431,10 @@ export function AdminEpisodes() {
     if (!view) return;
     if (["render", "publish"].includes(action) && hasPendingFeedback) {
       setError("Apply or discard pending feedback before approval.");
+      return;
+    }
+    if (action === "publish" && description.trim().length > MAX_DESCRIPTION_CHARS) {
+      setError(`Publication description must be at most ${MAX_DESCRIPTION_CHARS} characters.`);
       return;
     }
     setBusy(true);
@@ -1529,9 +1550,9 @@ export function AdminEpisodes() {
                             </div>
                           </div>
                           <label>
-                            Publication description
+                            Publication description ({description.trim().length} / {MAX_DESCRIPTION_CHARS})
                             <textarea
-                              maxLength={5000}
+                              maxLength={MAX_DESCRIPTION_CHARS}
                               disabled={disabled}
                               value={description}
                               onChange={(e) => setDescription(e.target.value)}
