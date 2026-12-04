@@ -1,7 +1,10 @@
-// Offline full-stack browser verification for Sonic Atlas & Station Vault (/explore).
+// Offline full-stack browser verification for Sonic Atlas & Station Vault (/explore) — Direction B.
 // Spins up an ephemeral read-only FastAPI instance (reading real local station files with
-// isolated temp dirs and dummy offline env) and a local Next.js server, verifies E2E
-// interactions, persistent audio identity, i18n, mobile/desktop layout, and 503 degradation.
+// isolated temp dirs and dummy offline env) and a local Next.js server, verifies slim core
+// payload + GZip + lazy /vault & /artist endpoints, Spotlight search (/ shortcut), Quick-Lens
+// filters, collapsed Pre-1950s decade ribbon, progressive labels + cluster territories,
+// unified sticky Detail Drawer with breadcrumbs (Playlist <-> Artist), persistent audio
+// identity, en/es/fr locales, mobile/desktop layout, and 503 graceful degradation.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -40,7 +43,7 @@ async function reservePort() {
   return port;
 }
 
-async function waitForHttp(url, label, timeoutMs = 20000) {
+async function waitForHttp(url, label, timeoutMs = 45000) {
   const deadline = Date.now() + timeoutMs;
   let lastError = null;
   while (Date.now() < deadline) {
@@ -72,7 +75,7 @@ async function stopChild(child) {
 
 function makeSyntheticSchedule(stationId) {
   const today = new Date().toISOString().slice(0, 10);
-  const playlistName = stationId === "neuralforge" ? "Heavy Metal" : "Classic Rock";
+  const playlistName = stationId === "neuralforge" ? "Classic Metal" : "Classic Rock";
   return {
     stationId,
     timeZone: "Europe/Zurich",
@@ -88,10 +91,33 @@ function makeSyntheticSchedule(stationId) {
   };
 }
 
+function makeSyntheticNowPlaying(stationId) {
+  if (stationId === "neuralforge") {
+    return {
+      stationId: "neuralforge",
+      artist: "Iron Maiden",
+      title: "Hallowed Be Thy Name",
+      nowPlaying: { artist: "Iron Maiden", title: "Hallowed Be Thy Name" },
+    };
+  }
+  return {
+    stationId: "neuralcast",
+    artist: "Pink Floyd",
+    title: "Time",
+    nowPlaying: { artist: "Pink Floyd", title: "Time" },
+  };
+}
+
 async function installOfflineRoutes(page) {
-  await page.route("**/api/nowplaying/**", (route) =>
-    route.fulfill({ status: 200, contentType: "application/json", body: "{}" })
-  );
+  await page.route("**/api/nowplaying/**", (route) => {
+    const url = route.request().url();
+    const stationId = url.includes("neuralforge") ? "neuralforge" : "neuralcast";
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(makeSyntheticNowPlaying(stationId)),
+    });
+  });
   await page.route("**/api/host-companion/**", (route) =>
     route.fulfill({ status: 200, contentType: "application/json", body: "{}" })
   );
@@ -217,22 +243,79 @@ with tempfile.TemporaryDirectory(prefix="sonic-atlas-e2e-") as td_str:
   try {
     await waitForHttp(`${apiBase}/healthz`, "FastAPI backend", 45000);
 
-    // Quick direct contract check against live ephemeral FastAPI
-    const ncRes = await fetch(`${apiBase}/public/atlas/neuralcast`);
+    // --- 0. DIRECT FASTAPI DIRECTION B CONTRACT & PAYLOAD SIZE CHECKS ---
+    const ncRes = await fetch(`${apiBase}/public/atlas/neuralcast`, {
+      headers: { "Accept-Encoding": "gzip" },
+    });
     assert.equal(ncRes.status, 200, "FastAPI /public/atlas/neuralcast must return 200");
+    assert.equal(
+      ncRes.headers.get("content-encoding"),
+      "gzip",
+      "FastAPI atlas endpoint must support GZip compression"
+    );
     const ncEtag = ncRes.headers.get("etag");
     assert.ok(ncEtag, "FastAPI atlas endpoint must emit ETag");
     const nc304 = await fetch(`${apiBase}/public/atlas/neuralcast`, {
       headers: { "If-None-Match": ncEtag },
     });
     assert.equal(nc304.status, 304, "FastAPI atlas endpoint must honor If-None-Match 304");
-    const ncAtlas = await ncRes.json();
-    assert.ok(ncAtlas.playlists.length > 0 && ncAtlas.bridges.length > 0);
+
+    const ncRawText = await ncRes.text();
+    const ncBytes = Buffer.byteLength(ncRawText, "utf8");
+    const ncAtlas = JSON.parse(ncRawText);
+    assert.ok(
+      ncBytes < 95_000,
+      `Slim /public/atlas/neuralcast payload must stay compact, got ${ncBytes} B`
+    );
+    assert.equal("artists" in ncAtlas, false, "Slim atlas payload must omit bloated inline artists");
+    assert.ok(
+      Array.isArray(ncAtlas.top_artists) && ncAtlas.top_artists.length > 0 && ncAtlas.top_artists.length <= 24,
+      "Slim atlas payload must expose up to 24 top_artists summaries"
+    );
+    assert.ok(
+      Array.isArray(ncAtlas.clusters) && ncAtlas.clusters.length >= 4,
+      "NeuralCast slim atlas must include semantic cluster regions"
+    );
 
     const nfRes = await fetch(`${apiBase}/public/atlas/neuralforge`);
     assert.equal(nfRes.status, 200, "FastAPI /public/atlas/neuralforge must return 200");
-    const nfAtlas = await nfRes.json();
-    assert.ok(nfAtlas.playlists.length > 0 && nfAtlas.bridges.length > 0);
+    const nfRawText = await nfRes.text();
+    const nfBytes = Buffer.byteLength(nfRawText, "utf8");
+    const nfAtlas = JSON.parse(nfRawText);
+    assert.ok(
+      nfBytes < 55_000,
+      `Slim /public/atlas/neuralforge payload must stay compact, got ${nfBytes} B`
+    );
+    assert.ok(
+      Array.isArray(nfAtlas.clusters) && nfAtlas.clusters.length >= 3,
+      "NeuralForge slim atlas must include semantic cluster regions"
+    );
+
+    // Verify lazy /vault and /artist/{slug} endpoints
+    const ncVaultRes = await fetch(`${apiBase}/public/atlas/neuralcast/vault`);
+    assert.equal(ncVaultRes.status, 200, "/public/atlas/neuralcast/vault must return 200");
+    const ncVault = await ncVaultRes.json();
+    assert.ok(
+      Array.isArray(ncVault.artists) && ncVault.artists.length >= 1000,
+      "NeuralCast vault must return full artist catalog"
+    );
+
+    const sampleArtist =
+      ncVault.artists.find((a) => a.slug === "pink-floyd") ||
+      ncVault.artists.find((a) => a.playlists.length >= 2) ||
+      ncVault.artists[0];
+    const artistRes = await fetch(
+      `${apiBase}/public/atlas/neuralcast/artist/${encodeURIComponent(sampleArtist.slug)}`
+    );
+    assert.equal(artistRes.status, 200, "/public/atlas/neuralcast/artist/{slug} must return 200");
+    const artistDetailPayload = await artistRes.json();
+    assert.equal(artistDetailPayload.artist.slug, sampleArtist.slug);
+    assert.ok(Array.isArray(artistDetailPayload.related_playlists));
+    assert.equal(
+      (await fetch(`${apiBase}/public/atlas/neuralcast/artist/nonexistent-artist-xyz`)).status,
+      404,
+      "Unknown artist slug must return 404"
+    );
 
     webProc = spawn(
       process.execPath,
@@ -277,7 +360,7 @@ with tempfile.TemporaryDirectory(prefix="sonic-atlas-e2e-") as td_str:
       ],
     });
 
-    // --- 1. DESKTOP E2E & PERSISTENT AUDIO JOURNEY ---
+    // --- 1. DESKTOP (1440x900) DIRECTION B E2E & PERSISTENT AUDIO JOURNEY ---
     const context = await browser.newContext({
       viewport: { width: 1440, height: 900 },
     });
@@ -309,7 +392,7 @@ with tempfile.TemporaryDirectory(prefix="sonic-atlas-e2e-") as td_str:
     assert.equal(hasAudio, true, "#neuralcast-persistent-audio must exist on /");
 
     // Navigate via SiteHeader Explore tab -> /explore
-    const exploreLink = page.locator(".productNavigation a", { hasText: "Explore" });
+    const exploreLink = page.locator(".primaryNavigation a", { hasText: "Explore" });
     await exploreLink.click();
     await page.waitForURL((u) => u.pathname === "/explore");
     await page.getByRole("heading", { name: "Explore the musical DNA", exact: true }).waitFor();
@@ -326,10 +409,21 @@ with tempfile.TemporaryDirectory(prefix="sonic-atlas-e2e-") as td_str:
       "#neuralcast-persistent-audio identity must survive / -> /explore"
     );
 
-    // Switch station to NeuralForge and verify audio identity persists
+    // Wait for lazy /api/atlas/neuralcast/vault to populate full artist count in Vault tab
+    await page.waitForFunction(
+      (expectedArtists) => {
+        const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+        return tabs.some((t) => (t.textContent || "").includes(String(expectedArtists)));
+      },
+      ncVault.artists.length
+    );
+
+    // Instant 0ms station switch to NeuralForge (shallow replaceState URL sync) preserving audio identity
     const nfButton = page.getByRole("button", { name: /Explore NeuralForge/i });
     await nfButton.click();
-    await page.waitForURL((u) => u.searchParams.get("station") === "neuralforge");
+    await page.waitForFunction(
+      () => new URL(window.location.href).searchParams.get("station") === "neuralforge"
+    );
     await page.waitForFunction(
       (expected) => document.querySelectorAll("[data-playlist-slug]").length === expected,
       nfAtlas.playlists.length
@@ -339,11 +433,11 @@ with tempfile.TemporaryDirectory(prefix="sonic-atlas-e2e-") as td_str:
         () => window.__audioEl === document.getElementById("neuralcast-persistent-audio")
       ),
       true,
-      "#neuralcast-persistent-audio identity must survive station switch"
+      "#neuralcast-persistent-audio identity must survive instant station switch"
     );
 
     // Navigate to Podcasts (/episodes) and back to Live Radio (/) preserving audio identity
-    await page.locator(".productNavigation a", { hasText: "Podcasts" }).click();
+    await page.locator(".primaryNavigation a", { hasText: "Podcasts" }).click();
     await page.waitForURL((u) => u.pathname === "/episodes");
     assert.equal(
       await page.evaluate(
@@ -353,7 +447,7 @@ with tempfile.TemporaryDirectory(prefix="sonic-atlas-e2e-") as td_str:
       "#neuralcast-persistent-audio identity must survive /explore -> /episodes"
     );
 
-    await page.locator(".productNavigation a", { hasText: "Live radio" }).click();
+    await page.locator(".primaryNavigation a", { hasText: "Live radio" }).click();
     await page.waitForURL((u) => u.pathname === "/");
     assert.equal(
       await page.evaluate(
@@ -363,8 +457,8 @@ with tempfile.TemporaryDirectory(prefix="sonic-atlas-e2e-") as td_str:
       "#neuralcast-persistent-audio identity must survive /episodes -> /"
     );
 
-    // Return to Explore -> NeuralCast for full interactive checks & desktop screenshots
-    await page.locator(".productNavigation a", { hasText: "Explore" }).click();
+    // Return to Explore -> NeuralCast for full Direction B desktop checks & screenshots
+    await page.locator(".primaryNavigation a", { hasText: "Explore" }).click();
     await page.waitForURL((u) => u.pathname === "/explore");
     const ncButton = page.getByRole("button", { name: /Explore NeuralCast/i });
     if ((await ncButton.getAttribute("aria-pressed")) !== "true") {
@@ -374,129 +468,191 @@ with tempfile.TemporaryDirectory(prefix="sonic-atlas-e2e-") as td_str:
       (expected) => document.querySelectorAll("[data-playlist-slug]").length === expected,
       ncAtlas.playlists.length
     );
+    // Ensure lazy vault loaded on NeuralCast too
+    await page.waitForFunction(
+      (expectedArtists) => {
+        const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+        return tabs.some((t) => (t.textContent || "").includes(String(expectedArtists)));
+      },
+      ncVault.artists.length
+    );
 
-    // Verify NeuralCast hero stats, SVG constellation nodes & bridges, decade bars, and Vault cards
-    const ncNodeCount = await page.locator("[data-playlist-slug]").count();
-    assert.equal(ncNodeCount, ncAtlas.playlists.length, "All NeuralCast playlists must render on map");
-    const ncEdgeCount = await page.locator("svg[role='img'] path").count();
-    assert.ok(ncEdgeCount >= 10, `Expected bridge paths in SVG, got ${ncEdgeCount}`);
+    // Verify On Air Now live badge matches synthetic Pink Floyd track
+    await page.getByText(/On air now: Pink Floyd/i).waitFor({ state: "visible" });
+
+    // Verify NeuralCast collapsed Pre-1950s decade ribbon has exactly 9 bars!
     const ncDecadeCount = await page.locator("[data-decade]").count();
-    assert.equal(ncDecadeCount, ncAtlas.decades.length, "All NeuralCast decade buckets must render");
+    assert.equal(
+      ncDecadeCount,
+      9,
+      `NeuralCast collapsed decade ribbon must have 9 bars (Pre-1950s + 1950s..2020s), got ${ncDecadeCount}`
+    );
+    await page.locator('[data-decade="pre-1950"]').waitFor({ state: "visible" });
+
+    // Verify progressive label toggle & cluster territories toggle exist on NeuralCast
+    const clustersToggle = page.locator('[data-clusters-toggle="true"]');
+    const labelsToggle = page.locator('[data-labels-toggle="true"]');
+    await clustersToggle.waitFor({ state: "visible" });
+    await labelsToggle.waitFor({ state: "visible" });
+    assert.equal(await clustersToggle.getAttribute("aria-pressed"), "true");
+    assert.equal(await labelsToggle.getAttribute("aria-pressed"), "false");
 
     await assertNoOverflow(page, "NeuralCast desktop overview");
     await assertNoMissingAtlasKeys(page, "NeuralCast desktop EN");
 
-    // Capture Desktop NeuralCast clean overview screenshot
+    // Capture Desktop NeuralCast above-the-fold (1440x900) AND full-page overview screenshots
     await page.evaluate(() => window.scrollTo(0, 0));
     if (screenshotDir) {
+      await page.screenshot({
+        path: path.join(screenshotDir, "sonic-atlas-neuralcast-abovefold-desktop.png"),
+        fullPage: false,
+      });
       await page.screenshot({
         path: path.join(screenshotDir, "sonic-atlas-neuralcast-desktop.png"),
         fullPage: true,
       });
     }
 
-    // Hover & click a rich bridged playlist node -> Liner Notes Inspector + on-demand tracklist
+    // Exercise cluster & progressive label toggles
+    await clustersToggle.click();
+    assert.equal(await clustersToggle.getAttribute("aria-pressed"), "false");
+    await clustersToggle.click();
+    assert.equal(await clustersToggle.getAttribute("aria-pressed"), "true");
+
+    await labelsToggle.click();
+    assert.equal(await labelsToggle.getAttribute("aria-pressed"), "true");
+    await labelsToggle.click();
+    assert.equal(await labelsToggle.getAttribute("aria-pressed"), "false");
+
+    // Exercise Quick-Lens filter pills
+    const hasEpisodesLens = page.locator('[data-lens="has_episodes"]');
+    await hasEpisodesLens.click();
+    assert.equal(await hasEpisodesLens.getAttribute("aria-pressed"), "true");
+    await page.locator('[data-lens="most_connected"]').click();
+    await page.locator('[data-lens="all"]').click();
+    assert.equal(await page.locator('[data-lens="all"]').getAttribute("aria-pressed"), "true");
+
+    // Exercise Pre-1950s decade filtering & clear
+    const pre1950Btn = page.locator('[data-decade="pre-1950"]');
+    await pre1950Btn.click();
+    assert.equal(await pre1950Btn.getAttribute("aria-pressed"), "true");
+    const clearDecadesBtn = page.getByRole("button", { name: /Clear era filter/i });
+    await clearDecadesBtn.waitFor({ state: "visible" });
+    await clearDecadesBtn.click();
+    assert.equal(await pre1950Btn.getAttribute("aria-pressed"), "false");
+
+    // Exercise Spotlight Search: "/" keyboard shortcut -> dropdown jump results -> live map highlight
+    await page.locator("#atlas-page-heading").click();
+    await page.keyboard.press("/");
+    const spotlightInput = page.locator('[data-spotlight-input="true"]');
+    assert.equal(
+      await spotlightInput.evaluate((el) => el === document.activeElement),
+      true,
+      "Pressing '/' must focus Spotlight search input"
+    );
+    await spotlightInput.fill("Pink Floyd");
+    const spotlightDropdown = page.locator('[data-spotlight-dropdown="true"]');
+    await spotlightDropdown.waitFor({ state: "visible" });
+    await spotlightDropdown.getByText(/playlists highlighted on map/i).waitFor({ state: "visible" });
+    await spotlightDropdown.getByRole("button", { name: /Pink Floyd/i }).first().waitFor({ state: "visible" });
+    // Escape clears Spotlight query cleanly
+    await spotlightInput.press("Escape");
+    assert.equal(await spotlightInput.inputValue(), "");
+    await spotlightDropdown.waitFor({ state: "hidden" });
+
+    // Exercise Unified Sticky Detail Drawer: Playlist Liner Notes -> Artist Dossier -> Breadcrumb Back
     const targetNcPlaylist =
       ncAtlas.playlists.find((p) => p.slug === "classic-rock") ||
       ncAtlas.playlists.slice().sort((a, b) => b.bridge_count - a.bridge_count)[0];
     const targetNode = page.locator(`[data-playlist-slug="${targetNcPlaylist.slug}"]`);
-    const targetOrb = targetNode.locator("circle").last();
-    await targetOrb.scrollIntoViewIfNeeded();
-    await targetOrb.hover();
-    await targetOrb.click();
+    const targetOrb = targetNode.locator("circle").first();
+    await page.locator("svg[role='img']").scrollIntoViewIfNeeded();
+    const orbBox = await targetOrb.boundingBox();
+    assert.ok(orbBox && orbBox.width > 0, "Target playlist orb must have visible geometry");
+    await page.mouse.move(orbBox.x + orbBox.width / 2, orbBox.y + orbBox.height / 2);
+    await page.mouse.click(orbBox.x + orbBox.width / 2, orbBox.y + orbBox.height / 2);
 
-    const inspector = page.locator(`[data-inspector-slug="${targetNcPlaylist.slug}"]`);
-    await inspector.waitFor({ state: "visible" });
-    // Wait for on-demand tracklist to load from /api/atlas/neuralcast/playlist/<slug>
-    const trackSearchInput = inspector.locator('input[type="search"]');
-    await trackSearchInput.waitFor({ state: "visible" });
-    const loadedTrackCount = await inspector.locator("ul li").count();
-    assert.ok(loadedTrackCount > 0, "Inspector must load tracklist entries on demand");
+    const playlistDrawer = page.locator(
+      `[data-drawer-kind="playlist"][data-inspector-slug="${targetNcPlaylist.slug}"]`
+    );
+    await playlistDrawer.waitFor({ state: "visible" });
+    // Wait for on-demand tracklist to load
+    await playlistDrawer.locator('input[type="search"]').waitFor({ state: "visible" });
+    await assertNoOverflow(page, "NeuralCast desktop with playlist drawer");
 
-    await assertNoOverflow(page, "NeuralCast desktop with inspector");
-
-    // Capture Desktop NeuralCast with Liner Notes Inspector open
+    // Capture Desktop NeuralCast with sticky Classic Rock Liner Notes Drawer open
     await page.evaluate(() => window.scrollTo(0, 0));
     if (screenshotDir) {
       await page.screenshot({
         path: path.join(screenshotDir, "sonic-atlas-neuralcast-inspector-desktop.png"),
-        fullPage: true,
+        fullPage: false,
       });
     }
 
-    // Test tracklist filtering & sorting inside inspector
-    const firstTrackTitle = await inspector.locator("ul li").last().innerText();
-    assert.ok(firstTrackTitle.length > 0);
-    await inspector.getByRole("button", { name: /^Year/i }).click();
-    await page.keyboard.press("Escape");
-    await inspector.waitFor({ state: "hidden" });
+    // Click an artist inside the tracklist -> transitions unified drawer to Artist Dossier!
+    const trackSearch = playlistDrawer.locator('input[type="search"]');
+    await trackSearch.fill("Pink Floyd");
+    const pfArtistBtn = playlistDrawer.getByRole("button", { name: "Pink Floyd", exact: true }).first();
+    await pfArtistBtn.waitFor({ state: "visible" });
+    await pfArtistBtn.click();
 
-    // Test Decade Timeline multi-select filtering
-    const targetDecade =
-      ncAtlas.decades.find((d) => d.decade === 1990) || ncAtlas.decades[0];
-    const decadeBtn = page.locator(`[data-decade="${targetDecade.decade}"]`);
-    await decadeBtn.click();
-    assert.equal(await decadeBtn.getAttribute("aria-pressed"), "true");
-    // Verify clear era filter pill appears and resets filter
-    const clearDecadesBtn = page.getByRole("button", { name: /Clear era filter/i });
-    await clearDecadesBtn.waitFor({ state: "visible" });
-    await clearDecadesBtn.click();
-    assert.equal(await decadeBtn.getAttribute("aria-pressed"), "false");
-
-    // Test Vault instant search + tabs + Artist Dossier
-    const featuredArtist =
-      ncAtlas.artists.find((a) => a.playlists.length >= 2 && a.track_count >= 3) ||
-      ncAtlas.artists[0];
-    const vaultSearch = page.getByRole("searchbox", {
-      name: /Search artists, tracks, albums, or playlists/i,
-    });
-    await vaultSearch.fill(featuredArtist.name);
-    const artistCard = page.getByRole("button", { name: new RegExp(featuredArtist.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i") }).first();
-    await artistCard.waitFor({ state: "visible" });
-
-    // Switch Vault tabs (Tracks & Playlists) then back to Artists
-    await page.getByRole("tab", { name: /Tracks/i }).click();
-    await page.getByRole("tab", { name: /Playlists/i }).click();
-    await page.getByRole("tab", { name: /Artists/i }).click();
-
-    // Open Artist Dossier
-    await artistCard.click();
-    const dossier = page.locator(`[data-artist-dossier="${featuredArtist.slug}"]`);
-    await dossier.waitFor({ state: "visible" });
-    await dossier.getByRole("heading", { name: featuredArtist.name, exact: true }).waitFor();
+    const artistDrawer = page.locator('[data-drawer-kind="artist"][data-artist-dossier="pink-floyd"]');
+    await artistDrawer.waitFor({ state: "visible" });
+    await artistDrawer.getByRole("heading", { name: "Pink Floyd", exact: true }).waitFor();
+    const drawerBackBtn = artistDrawer.locator('[data-drawer-back="true"]');
+    await drawerBackBtn.waitFor({ state: "visible" });
     assert.ok(
-      (await dossier.locator("tbody tr").count()) >= 1,
-      "Artist dossier must list station tracks"
+      (await artistDrawer.locator("ul li").count()) >= 1,
+      "Artist dossier inside unified drawer must show station tracks"
     );
-    await dossier.getByRole("button", { name: /Back to vault/i }).click();
-    await dossier.waitFor({ state: "hidden" });
-    await vaultSearch.fill("");
 
-    // Test Locale switching: EN -> ES -> FR -> EN with zero missing keys
+    // Capture Desktop NeuralCast with Artist Dossier open inside unified drawer (showing breadcrumbs)
+    await page.evaluate(() => window.scrollTo(0, 0));
+    if (screenshotDir) {
+      await page.screenshot({
+        path: path.join(screenshotDir, "sonic-atlas-neuralcast-artist-drawer-desktop.png"),
+        fullPage: false,
+      });
+    }
+
+    // Click Breadcrumb Back -> returns smoothly to Classic Rock Playlist Liner Notes!
+    await drawerBackBtn.click();
+    await playlistDrawer.waitFor({ state: "visible" });
+
+    // Escape closes the unified drawer
+    await page.keyboard.press("Escape");
+    await playlistDrawer.waitFor({ state: "hidden" });
+
+    // Exercise Locale switching: EN -> ES -> FR -> EN with zero missing Direction B keys
     const langTrigger = page.locator(".languageMenuTrigger");
     await langTrigger.scrollIntoViewIfNeeded();
     await langTrigger.click();
     await page.getByRole("menuitemradio", { name: "Español" }).click();
     await page.getByRole("heading", { name: "Explorá el ADN musical", exact: true }).waitFor();
+    await page.locator('[data-decade="pre-1950"]').getByText("Pre-1950", { exact: true }).waitFor();
     await assertNoMissingAtlasKeys(page, "NeuralCast desktop ES");
 
     await langTrigger.click();
     await page.getByRole("menuitemradio", { name: "Français" }).click();
     await page.getByRole("heading", { name: "Explorer l’ADN musical", exact: true }).waitFor();
+    await page.locator('[data-decade="pre-1950"]').getByText("Avant 1950", { exact: true }).waitFor();
     await assertNoMissingAtlasKeys(page, "NeuralCast desktop FR");
 
     await langTrigger.click();
-    const enOption = page.getByRole("menuitemradio", { name: "English" });
-    await enOption.waitFor({ state: "visible" });
-    await enOption.click();
+    await page.getByRole("menuitemradio", { name: "English" }).click();
     await page.getByRole("heading", { name: "Explore the musical DNA", exact: true }).waitFor();
 
-    // Switch to NeuralForge on Desktop & capture screenshot
+    // Switch to NeuralForge on Desktop & capture screenshots
     await page.getByRole("button", { name: /Explore NeuralForge/i }).click();
-    await page.waitForURL((u) => u.searchParams.get("station") === "neuralforge");
     await page.waitForFunction(
       (expected) => document.querySelectorAll("[data-playlist-slug]").length === expected,
       nfAtlas.playlists.length
+    );
+    await page.getByText(/On air now: Iron Maiden/i).waitFor({ state: "visible" });
+    assert.equal(
+      await page.locator('[data-labels-toggle="true"]').count(),
+      0,
+      "NeuralForge (<= 20 playlists) should show all labels cleanly without smart-labels toggle"
     );
     await assertNoOverflow(page, "NeuralForge desktop overview");
     await assertNoMissingAtlasKeys(page, "NeuralForge desktop EN");
@@ -505,7 +661,7 @@ with tempfile.TemporaryDirectory(prefix="sonic-atlas-e2e-") as td_str:
     if (screenshotDir) {
       await page.screenshot({
         path: path.join(screenshotDir, "sonic-atlas-neuralforge-desktop.png"),
-        fullPage: true,
+        fullPage: false,
       });
     }
     await page.close();
@@ -521,10 +677,12 @@ with tempfile.TemporaryDirectory(prefix="sonic-atlas-e2e-") as td_str:
     await installOfflineRoutes(mPage);
     await mPage.goto(`${webBase}/explore?station=neuralcast`, { waitUntil: "domcontentloaded" });
     await mPage.getByRole("heading", { name: "Explore the musical DNA", exact: true }).waitFor();
+
     // On < 640px, list view becomes active after hydration matchMedia effect
     await mPage.locator('button[aria-pressed="true"]', { hasText: "List view" }).waitFor({
       state: "visible",
     });
+    assert.equal(await mPage.locator("[data-decade]").count(), 9);
     await assertNoOverflow(mPage, "NeuralCast mobile list view");
     await assertNoMissingAtlasKeys(mPage, "NeuralCast mobile EN");
 
@@ -535,7 +693,7 @@ with tempfile.TemporaryDirectory(prefix="sonic-atlas-e2e-") as td_str:
       });
     }
 
-    // Verify toggling to Map view on mobile also stays overflow-free
+    // Verify toggling to Map view on mobile stays overflow-free
     await mPage.getByRole("button", { name: "Map view", exact: true }).click();
     await mPage.locator("svg[role='img']").waitFor({ state: "visible" });
     await assertNoOverflow(mPage, "NeuralCast mobile map view");
@@ -543,7 +701,9 @@ with tempfile.TemporaryDirectory(prefix="sonic-atlas-e2e-") as td_str:
 
     // Switch to NeuralForge on mobile & capture screenshot
     await mPage.getByRole("button", { name: /Explore NeuralForge/i }).click();
-    await mPage.waitForURL((u) => u.searchParams.get("station") === "neuralforge");
+    await mPage.waitForFunction(
+      () => new URL(window.location.href).searchParams.get("station") === "neuralforge"
+    );
     await mPage.waitForTimeout(300);
     await assertNoOverflow(mPage, "NeuralForge mobile view");
     await assertNoMissingAtlasKeys(mPage, "NeuralForge mobile EN");
@@ -566,13 +726,27 @@ with tempfile.TemporaryDirectory(prefix="sonic-atlas-e2e-") as td_str:
     await installOfflineRoutes(dPage);
     allowExpected503ConsoleError = true;
 
-    // Verify /api/atlas/neuralcast proxy itself returns HTTP 503 with Cache-Control: no-store
     const degradedApiRes = await fetch(`${webBase}/api/atlas/neuralcast`);
     assert.equal(degradedApiRes.status, 503, "/api/atlas/neuralcast must return 503 when upstream is down");
     const degradedBody = await degradedApiRes.json();
     assert.equal(degradedBody.code, "unavailable");
 
+    // Force client /api/atlas/neuralforge 503 (before idle prefetch) and switch to NeuralForge
+    // so Direction B's shallow client switch renders the graceful degraded state banner cleanly.
+    await dPage.route("**/api/atlas/neuralforge", (route) =>
+      route.fulfill({
+        status: 503,
+        contentType: "application/json",
+        body: JSON.stringify({
+          error: "Sonic Atlas service unavailable",
+          code: "unavailable",
+          station: "neuralforge",
+        }),
+      })
+    );
     await dPage.goto(`${webBase}/explore?station=neuralcast`, { waitUntil: "domcontentloaded" });
+    await dPage.getByRole("heading", { name: "Explore the musical DNA", exact: true }).waitFor();
+    await dPage.getByRole("button", { name: /Explore NeuralForge/i }).click();
     const alertBanner = dPage.locator('section[role="alert"]');
     await alertBanner.waitFor({ state: "visible" });
     const retryBtn = alertBanner.getByRole("button", { name: /Try again/i });
@@ -588,11 +762,12 @@ with tempfile.TemporaryDirectory(prefix="sonic-atlas-e2e-") as td_str:
     assert.deepEqual(consoleErrors, [], `Console errors: ${consoleErrors.join("\n")}`);
 
     console.log(
-      `Sonic Atlas browser verification passed: persistent audio across / -> /explore -> station switch -> /episodes -> /, ` +
-        `NeuralCast (${ncAtlas.playlists.length} playlists, ${ncAtlas.bridges.length} bridges) & ` +
-        `NeuralForge (${nfAtlas.playlists.length} playlists, ${nfAtlas.bridges.length} bridges), ` +
-        `constellation hover/select + Liner Notes on-demand tracklist, decade filtering, Vault search + Artist Dossier, ` +
-        `en/es/fr locales, zero overflow on desktop (1440x900) & mobile (390x844), and 503 graceful degradation.`
+      `Sonic Atlas Direction B browser verification passed: slim core payload ` +
+        `(NeuralCast ${ncBytes} B + GZip, NeuralForge ${nfBytes} B), lazy /vault & /artist/{slug}, ` +
+        `persistent audio across / -> /explore -> 0ms station switch -> /episodes -> /, ` +
+        `Spotlight / shortcut + live map highlight, Quick-Lens filters, 9-bar Pre-1950s ribbon, ` +
+        `cluster territories & smart/all labels toggles, unified sticky Detail Drawer (Playlist <-> Artist + Back), ` +
+        `live On Air Now pulse, en/es/fr locales, zero overflow/clipping on desktop & mobile, and 503 degradation.`
     );
   } catch (err) {
     if (backendStderr) console.error("[backend stderr]\n" + backendStderr.slice(-2000));

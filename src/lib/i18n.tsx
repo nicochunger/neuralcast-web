@@ -316,7 +316,37 @@ export type TranslationKey =
   | "atlas.vault.tabArtists"
   | "atlas.vault.tabPlaylists"
   | "atlas.vault.tabTracks"
-  | "atlas.vault.showingTop";
+  | "atlas.vault.showingTop"
+  | "atlas.search.placeholder"
+  | "atlas.search.shortcutHint"
+  | "atlas.search.clear"
+  | "atlas.search.loadingVault"
+  | "atlas.search.noMatches"
+  | "atlas.search.groupPlaylists"
+  | "atlas.search.groupArtists"
+  | "atlas.search.groupTracks"
+  | "atlas.search.groupEpisodes"
+  | "atlas.search.matchesOnMap"
+  | "atlas.lens.all"
+  | "atlas.lens.themed"
+  | "atlas.lens.open_only"
+  | "atlas.lens.has_episodes"
+  | "atlas.lens.most_connected"
+  | "atlas.timeline.pre1950"
+  | "atlas.drawer.back"
+  | "atlas.drawer.playlistNotes"
+  | "atlas.drawer.artistDossier"
+  | "atlas.drawer.steppingStones"
+  | "atlas.drawer.sharedTracksInline"
+  | "atlas.drawer.onAirNow"
+  | "atlas.drawer.loadingArtist"
+  | "atlas.drawer.errorArtist"
+  | "atlas.drawer.viewAllTracks"
+  | "atlas.map.onAir"
+  | "atlas.map.smartLabels"
+  | "atlas.map.allLabels"
+  | "atlas.map.clustersOn"
+  | "atlas.map.clustersOff";
 
 type TranslationParams = Record<string, string | number>;
 
@@ -639,6 +669,36 @@ const englishMessages: Record<TranslationKey, string> = {
     "atlas.vault.tabPlaylists": "Playlists",
     "atlas.vault.tabTracks": "Tracks",
     "atlas.vault.showingTop": "Showing {shown} of {total}",
+    "atlas.search.placeholder": "Jump to any playlist, artist, track, or episode…",
+    "atlas.search.shortcutHint": "Press / to search",
+    "atlas.search.clear": "Clear search",
+    "atlas.search.loadingVault": "Loading full station archive…",
+    "atlas.search.noMatches": "No playlists, artists, tracks, or episodes matched.",
+    "atlas.search.groupPlaylists": "Playlists",
+    "atlas.search.groupArtists": "Artists",
+    "atlas.search.groupTracks": "Tracks",
+    "atlas.search.groupEpisodes": "Podcast episodes",
+    "atlas.search.matchesOnMap": "{count} playlists highlighted on map",
+    "atlas.lens.all": "All",
+    "atlas.lens.themed": "Themed blocks",
+    "atlas.lens.open_only": "Open rotation",
+    "atlas.lens.has_episodes": "Has episode",
+    "atlas.lens.most_connected": "Most connected",
+    "atlas.timeline.pre1950": "Pre-1950s",
+    "atlas.drawer.back": "Back",
+    "atlas.drawer.playlistNotes": "Playlist notes",
+    "atlas.drawer.artistDossier": "Artist dossier",
+    "atlas.drawer.steppingStones": "Bridge stepping stones",
+    "atlas.drawer.sharedTracksInline": "Shared tracks",
+    "atlas.drawer.onAirNow": "On air now",
+    "atlas.drawer.loadingArtist": "Loading artist dossier…",
+    "atlas.drawer.errorArtist": "Unable to load this artist’s dossier right now.",
+    "atlas.drawer.viewAllTracks": "View all tracks",
+    "atlas.map.onAir": "On air",
+    "atlas.map.smartLabels": "Smart labels",
+    "atlas.map.allLabels": "All labels",
+    "atlas.map.clustersOn": "Territories on",
+    "atlas.map.clustersOff": "Territories off",
 };
 
 const messages: Record<Locale, Record<TranslationKey, string>> = {
@@ -962,6 +1022,36 @@ const messages: Record<Locale, Record<TranslationKey, string>> = {
     "atlas.vault.tabPlaylists": "Playlists",
     "atlas.vault.tabTracks": "Canciones",
     "atlas.vault.showingTop": "Mostrando {shown} de {total}",
+    "atlas.search.placeholder": "Buscá cualquier playlist, artista, canción o episodio…",
+    "atlas.search.shortcutHint": "Presioná / para buscar",
+    "atlas.search.clear": "Limpiar búsqueda",
+    "atlas.search.loadingVault": "Cargando el archivo completo de la emisora…",
+    "atlas.search.noMatches": "No encontramos playlists, artistas, canciones ni episodios.",
+    "atlas.search.groupPlaylists": "Playlists",
+    "atlas.search.groupArtists": "Artistas",
+    "atlas.search.groupTracks": "Canciones",
+    "atlas.search.groupEpisodes": "Episodios de podcast",
+    "atlas.search.matchesOnMap": "{count} playlists resaltadas en el mapa",
+    "atlas.lens.all": "Todas",
+    "atlas.lens.themed": "Bloques temáticos",
+    "atlas.lens.open_only": "Rotación abierta",
+    "atlas.lens.has_episodes": "Con episodio",
+    "atlas.lens.most_connected": "Más conectadas",
+    "atlas.timeline.pre1950": "Pre-1950",
+    "atlas.drawer.back": "Volver",
+    "atlas.drawer.playlistNotes": "Notas de playlist",
+    "atlas.drawer.artistDossier": "Perfil de artista",
+    "atlas.drawer.steppingStones": "Puentes cercanos",
+    "atlas.drawer.sharedTracksInline": "Canciones compartidas",
+    "atlas.drawer.onAirNow": "Sonando ahora",
+    "atlas.drawer.loadingArtist": "Cargando perfil del artista…",
+    "atlas.drawer.errorArtist": "No pudimos cargar el perfil de este artista en este momento.",
+    "atlas.drawer.viewAllTracks": "Ver todas las canciones",
+    "atlas.map.onAir": "Al aire",
+    "atlas.map.smartLabels": "Etiquetas clave",
+    "atlas.map.allLabels": "Todas las etiquetas",
+    "atlas.map.clustersOn": "Regiones activas",
+    "atlas.map.clustersOff": "Regiones ocultas",
   },
   fr: {
     ...englishMessages,
@@ -1270,7 +1360,37 @@ const messages: Record<Locale, Record<TranslationKey, string>> = {
     "atlas.vault.tabArtists": "Artistes",
     "atlas.vault.tabPlaylists": "Playlists",
     "atlas.vault.tabTracks": "Morceaux",
-    "atlas.vault.showingTop": "Affichage de {shown} sur {total}"
+    "atlas.vault.showingTop": "Affichage de {shown} sur {total}",
+    "atlas.search.placeholder": "Accéder à une playlist, un artiste, un morceau ou un épisode…",
+    "atlas.search.shortcutHint": "Appuyez sur / pour rechercher",
+    "atlas.search.clear": "Effacer la recherche",
+    "atlas.search.loadingVault": "Chargement complet des archives de la station…",
+    "atlas.search.noMatches": "Aucune playlist, aucun artiste, morceau ou épisode trouvé.",
+    "atlas.search.groupPlaylists": "Playlists",
+    "atlas.search.groupArtists": "Artistes",
+    "atlas.search.groupTracks": "Morceaux",
+    "atlas.search.groupEpisodes": "Épisodes de podcast",
+    "atlas.search.matchesOnMap": "{count} playlists mises en avant sur la carte",
+    "atlas.lens.all": "Toutes",
+    "atlas.lens.themed": "Blocs thématiques",
+    "atlas.lens.open_only": "Rotation ouverte",
+    "atlas.lens.has_episodes": "Avec épisode",
+    "atlas.lens.most_connected": "Plus reliées",
+    "atlas.timeline.pre1950": "Avant 1950",
+    "atlas.drawer.back": "Retour",
+    "atlas.drawer.playlistNotes": "Notes de playlist",
+    "atlas.drawer.artistDossier": "Fiche artiste",
+    "atlas.drawer.steppingStones": "Passerelles directes",
+    "atlas.drawer.sharedTracksInline": "Morceaux communs",
+    "atlas.drawer.onAirNow": "À l’antenne",
+    "atlas.drawer.loadingArtist": "Chargement de la fiche artiste…",
+    "atlas.drawer.errorArtist": "Impossible de charger la fiche de cet artiste pour le moment.",
+    "atlas.drawer.viewAllTracks": "Voir tous les morceaux",
+    "atlas.map.onAir": "En direct",
+    "atlas.map.smartLabels": "Étiquettes clés",
+    "atlas.map.allLabels": "Toutes les étiquettes",
+    "atlas.map.clustersOn": "Territoires visibles",
+    "atlas.map.clustersOff": "Territoires masqués"
   }
 };
 

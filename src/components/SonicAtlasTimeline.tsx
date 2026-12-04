@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { PRE_1950_SENTINEL } from "@/components/SonicAtlasConstellation";
 import { useI18n } from "@/lib/i18n";
 import type { AtlasDecadeBucket } from "@/types/atlas";
 import styles from "./SonicAtlas.module.css";
@@ -13,6 +14,15 @@ interface SonicAtlasTimelineProps {
   onSelectPlaylist: (slug: string) => void;
 }
 
+interface DisplayDecadeBucket {
+  decade: number;
+  label: string;
+  isPre1950: boolean;
+  track_count: number;
+  unique_track_count: number;
+  top_playlists: Array<{ slug: string; name: string; count: number }>;
+}
+
 export function SonicAtlasTimeline({
   decades,
   selectedDecades,
@@ -23,29 +33,81 @@ export function SonicAtlasTimeline({
   const { t } = useI18n();
   const [hoveredDecade, setHoveredDecade] = useState<number | null>(null);
 
+  // Collapse all decades < 1950 into one bold "Pre-1950s" bucket
+  const displayBuckets = useMemo<DisplayDecadeBucket[]>(() => {
+    const preBuckets = decades.filter((b) => b.decade < 1950);
+    const modernBuckets = decades.filter((b) => b.decade >= 1950);
+    const out: DisplayDecadeBucket[] = [];
+
+    if (preBuckets.length > 0) {
+      const playlistMap = new Map<string, { slug: string; name: string; count: number }>();
+      let trackCount = 0;
+      let uniqueTrackCount = 0;
+
+      for (const bucket of preBuckets) {
+        trackCount += bucket.track_count;
+        uniqueTrackCount += bucket.unique_track_count;
+        for (const pl of bucket.top_playlists) {
+          const existing = playlistMap.get(pl.slug);
+          if (existing) {
+            existing.count += pl.count;
+          } else {
+            playlistMap.set(pl.slug, { ...pl });
+          }
+        }
+      }
+
+      const mergedPlaylists = [...playlistMap.values()]
+        .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+        .slice(0, 4);
+
+      out.push({
+        decade: PRE_1950_SENTINEL,
+        label: t("atlas.timeline.pre1950"),
+        isPre1950: true,
+        track_count: trackCount,
+        unique_track_count: uniqueTrackCount,
+        top_playlists: mergedPlaylists,
+      });
+    }
+
+    for (const bucket of modernBuckets) {
+      out.push({
+        decade: bucket.decade,
+        label: bucket.label,
+        isPre1950: false,
+        track_count: bucket.track_count,
+        unique_track_count: bucket.unique_track_count,
+        top_playlists: bucket.top_playlists,
+      });
+    }
+
+    return out;
+  }, [decades, t]);
+
   const maxCount = useMemo(
-    () => Math.max(1, ...decades.map((bucket) => bucket.unique_track_count)),
-    [decades]
+    () => Math.max(1, ...displayBuckets.map((bucket) => bucket.unique_track_count)),
+    [displayBuckets]
   );
 
   const previewBucket = useMemo(() => {
     if (hoveredDecade !== null) {
-      return decades.find((b) => b.decade === hoveredDecade) ?? null;
+      return displayBuckets.find((b) => b.decade === hoveredDecade) ?? null;
     }
     if (selectedDecades.length === 1) {
-      return decades.find((b) => b.decade === selectedDecades[0]) ?? null;
+      return displayBuckets.find((b) => b.decade === selectedDecades[0]) ?? null;
     }
     return null;
-  }, [decades, hoveredDecade, selectedDecades]);
+  }, [displayBuckets, hoveredDecade, selectedDecades]);
 
-  if (decades.length === 0) {
+  if (displayBuckets.length === 0) {
     return null;
   }
 
   const activeDecadeLabels = selectedDecades
     .slice()
     .sort((a, b) => a - b)
-    .map((d) => `${d}s`)
+    .map((d) => (d === PRE_1950_SENTINEL ? t("atlas.timeline.pre1950") : `${d}s`))
     .join(", ");
 
   return (
@@ -74,12 +136,17 @@ export function SonicAtlasTimeline({
         </div>
       </div>
 
-      <div className={styles.histogramTrack} role="group" aria-label={t("atlas.timeline.title")}>
-        {decades.map((bucket) => {
+      <div
+        className={styles.histogramTrack}
+        role="group"
+        aria-label={t("atlas.timeline.title")}
+        data-decade-ribbon="true"
+      >
+        {displayBuckets.map((bucket) => {
           const isSelected = selectedDecades.includes(bucket.decade);
           const isDimmed = selectedDecades.length > 0 && !isSelected;
           const heightPercent = Math.max(
-            7,
+            8,
             Math.round((bucket.unique_track_count / maxCount) * 100)
           );
 
@@ -94,12 +161,16 @@ export function SonicAtlasTimeline({
               aria-label={`${bucket.label} — ${t("atlas.timeline.tracksLabel", {
                 count: bucket.unique_track_count,
               })}`}
-              data-decade={bucket.decade}
+              data-decade={bucket.isPre1950 ? "pre-1950" : String(bucket.decade)}
               onClick={() => onToggleDecade(bucket.decade)}
               onMouseEnter={() => setHoveredDecade(bucket.decade)}
-              onMouseLeave={() => setHoveredDecade((prev) => (prev === bucket.decade ? null : prev))}
+              onMouseLeave={() =>
+                setHoveredDecade((prev) => (prev === bucket.decade ? null : prev))
+              }
               onFocus={() => setHoveredDecade(bucket.decade)}
-              onBlur={() => setHoveredDecade((prev) => (prev === bucket.decade ? null : prev))}
+              onBlur={() =>
+                setHoveredDecade((prev) => (prev === bucket.decade ? null : prev))
+              }
             >
               <span className={styles.decadeCount}>{bucket.unique_track_count}</span>
               <span className={styles.decadeBarTrack} aria-hidden="true">

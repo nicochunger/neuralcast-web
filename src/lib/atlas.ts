@@ -170,13 +170,18 @@ export async function getStationAtlas(station: StationId): Promise<{
           payload.station !== station ||
           !Array.isArray(payload.playlists) ||
           !Array.isArray(payload.bridges) ||
-          !Array.isArray(payload.decades) ||
-          !Array.isArray(payload.artists)
+          !Array.isArray(payload.decades)
         ) {
           return { data: null, errorCode: "unavailable" as const };
         }
 
-        return { data: payload as StationAtlasPayload, errorCode: null };
+        const normalized: StationAtlasPayload = {
+          ...(payload as StationAtlasPayload),
+          clusters: Array.isArray(payload.clusters) ? payload.clusters : [],
+          top_artists: Array.isArray(payload.top_artists) ? payload.top_artists : []
+        };
+
+        return { data: normalized, errorCode: null };
       } catch {
         return { data: null, errorCode: "unavailable" as const };
       }

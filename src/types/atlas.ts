@@ -92,6 +92,27 @@ export interface AtlasArtistEntry {
   tracks: AtlasArtistTrack[];
 }
 
+export interface AtlasClusterRegion {
+  id: string;
+  label: string;
+  playlist_slugs: string[];
+  cx: number;
+  cy: number;
+  rx: number;
+  ry: number;
+}
+
+export interface AtlasArtistSummary {
+  slug: string;
+  name: string;
+  track_count: number;
+  min_year: number | null;
+  max_year: number | null;
+  playlists: string[];
+  episode_ids: string[];
+  host_story_count: number;
+}
+
 export interface AtlasStats {
   playlist_count: number;
   total_entries: number;
@@ -113,7 +134,22 @@ export interface StationAtlasPayload {
   bridges: AtlasBridge[];
   decades: AtlasDecadeBucket[];
   episodes: AtlasEpisodeRef[];
+  clusters: AtlasClusterRegion[];
+  top_artists: AtlasArtistSummary[];
+  artists?: AtlasArtistEntry[];
+}
+
+export interface StationVaultPayload {
+  station: StationId;
+  generated_at: string;
   artists: AtlasArtistEntry[];
+}
+
+export interface ArtistDetailPayload {
+  station: StationId;
+  artist: AtlasArtistEntry;
+  related_playlists: AtlasPlaylistNode[];
+  episodes: AtlasEpisodeRef[];
 }
 
 export interface PlaylistDetailTrack {
