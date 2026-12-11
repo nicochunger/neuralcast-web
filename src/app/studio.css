@@ -760,6 +760,7 @@
   stroke-width: 1.85;
   stroke-linecap: round;
   stroke-linejoin: round;
+  transform: translateY(1px);
 }
 
 .studioFavoriteButton:hover:not(:disabled) {
